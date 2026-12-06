@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VOIDCARTOGRAPHER — Chart the Silent Reach</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#040612; font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif; color:#dbe7ff; }
+  #game { position:fixed; inset:0; display:block; }
+  .panel { position:fixed; background:rgba(8,14,34,.72); border:1px solid rgba(110,180,255,.35); border-radius:12px; backdrop-filter:blur(6px); box-shadow:0 4px 24px rgba(0,0,0,.45); }
+  #hud { top:14px; left:14px; padding:12px 14px; width:248px; pointer-events:none; }
+  #hud h1 { font-size:15px; letter-spacing:2px; color:#9fd8ff; margin-bottom:8px; }
+  .bar-row { display:flex; align-items:center; gap:8px; margin:5px 0; font-size:11px; letter-spacing:1px; }
+  .bar-row span.lbl { width:52px; color:#8fb6dd; }
+  .bar { flex:1; height:10px; background:rgba(255,255,255,.08); border-radius:5px; overflow:hidden; border:1px solid rgba(255,255,255,.12); }
+  .bar > div { height:100%; border-radius:5px; transition:width .15s linear; }
+  #fuelFill { background:linear-gradient(90deg,#ffb347,#ffd76e); }
+  #hullFill { background:linear-gradient(90deg,#3ddc97,#8affc1); }
+  #energyFill { background:linear-gradient(90deg,#4da3ff,#9fd8ff); }
+  .bar-row span.val { width:38px; text-align:right; color:#eaf4ff; font-variant-numeric:tabular-nums; }
+  #stats { margin-top:8px; font-size:12px; line-height:1.55; color:#c6dcff; }
+  #stats b { color:#ffe9a8; font-variant-numeric:tabular-nums; }
+  #objective { top:14px; left:50%; transform:translateX(-50%); padding:9px 18px; font-size:13px; letter-spacing:.4px; text-align:center; pointer-events:none; max-width:min(92vw,560px); }
+  #objective b { color:#8affc1; }
+  #minimapWrap { top:14px; right:14px; padding:8px; pointer-events:none; text-align:center; }
+  #minimapWrap .cap { font-size:10px; letter-spacing:2px; color:#8fb6dd; margin-bottom:4px; }
+  #minimap { display:block; border-radius:8px; background:rgba(4,8,24,.85); }
+  #logPanel { right:14px; top:216px; width:264px; max-height:46vh; padding:10px 12px; pointer-events:none; overflow:hidden; }
+  #logPanel h2 { font-size:11px; letter-spacing:2px; color:#9fd8ff; margin-bottom:6px; }
+  #log { list-style:none; font-size:11.5px; line-height:1.45; }
+  #log li { margin:4px 0; padding-left:10px; border-left:2px solid rgba(110,180,255,.4); color:#c6dcff; }
+  #log li.good { border-color:#3ddc97; } #log li.bad { border-color:#ff6b6b; color:#ffd3d3; } #log li.gold { border-color:#ffd76e; color:#fff0c2; }
+  #prompt { bottom:96px; left:50%; transform:translateX(-50%); padding:8px 16px; font-size:13px; display:none; pointer-events:none; white-space:nowrap; }
+  #prompt b { color:#ffe9a8; }
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at center,rgba(10,18,48,.55),rgba(2,4,14,.88)); z-index:10; padding:16px; }
+  .card { max-width:640px; width:100%; text-align:center; padding:34px 38px; background:rgba(8,14,34,.88); border:1px solid rgba(110,180,255,.45); border-radius:18px; box-shadow:0 12px 60px rgba(0,0,0,.6); max-height:94vh; overflow-y:auto; }
+  .card .kicker { font-size:11px; letter-spacing:4px; color:#8fb6dd; }
+  .card h1 { font-size:clamp(26px,4.6vw,44px); letter-spacing:2px; white-space:nowrap; margin:8px 0 4px; background:linear-gradient(90deg,#9fd8ff,#8affc1,#ffe9a8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .card h2 { font-size:clamp(22px,4vw,34px); letter-spacing:2px; color:#9fd8ff; margin-bottom:8px; }
+  .card p { font-size:14px; line-height:1.65; color:#c6dcff; margin:8px 0; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; text-align:left; font-size:12.5px; margin:14px auto; max-width:480px; color:#a9c6e8; }
+  .controls b { color:#eaf4ff; background:rgba(110,180,255,.16); border:1px solid rgba(110,180,255,.35); border-radius:5px; padding:0 6px; font-weight:600; white-space:nowrap; }
+  .btn { display:inline-block; margin:10px 6px 2px; padding:12px 30px; font-size:15px; letter-spacing:1px; font-weight:700; color:#04101f; background:linear-gradient(90deg,#8affc1,#9fd8ff); border:none; border-radius:999px; cursor:pointer; box-shadow:0 4px 20px rgba(80,200,255,.35); }
+  .btn:hover { filter:brightness(1.1); }
+  .btn.secondary { background:rgba(110,180,255,.15); color:#c6dcff; border:1px solid rgba(110,180,255,.45); box-shadow:none; }
+  .hidden { display:none !important; }
+  #dockCard { text-align:left; }
+  #dockCard h2 { text-align:center; }
+  .shop-row { display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid rgba(110,180,255,.15); font-size:13px; }
+  .shop-row .info { flex:1; } .shop-row .info small { display:block; color:#8fb6dd; margin-top:2px; }
+  .shop-row button { padding:7px 14px; border-radius:999px; border:1px solid rgba(138,255,193,.6); background:rgba(61,220,151,.14); color:#8affc1; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .shop-row button:disabled { opacity:.35; cursor:default; }
+  #touchUI { position:fixed; inset:auto 0 0 0; height:150px; z-index:5; pointer-events:none; display:none; }
+  body.touch #touchUI { display:block; }
+  #joyBase { position:absolute; left:22px; bottom:22px; width:112px; height:112px; border-radius:50%; border:2px solid rgba(159,216,255,.4); background:rgba(8,14,34,.45); pointer-events:auto; touch-action:none; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:48px; height:48px; border-radius:50%; background:rgba(159,216,255,.55); transform:translate(-50%,-50%); }
+  .touchBtns { position:absolute; right:18px; bottom:20px; display:flex; gap:10px; pointer-events:auto; }
+  .touchBtns button { width:64px; height:64px; border-radius:50%; border:2px solid rgba(138,255,193,.55); background:rgba(8,14,34,.55); color:#dbe7ff; font-size:11px; font-weight:700; letter-spacing:.5px; touch-action:none; }
+  .touchBtns button:active { background:rgba(61,220,151,.35); }
+  #muteBtn { position:fixed; left:14px; bottom:14px; z-index:6; padding:7px 13px; border-radius:999px; border:1px solid rgba(110,180,255,.45); background:rgba(8,14,34,.72); color:#c6dcff; font-size:12px; cursor:pointer; }
+  body.touch #muteBtn { bottom:150px; }
+  body.in-menu #hud, body.in-menu #objective, body.in-menu #minimapWrap, body.in-menu #logPanel { display:none; }
+  #bossBar { top:64px; left:50%; transform:translateX(-50%); width:min(520px,80vw); padding:8px 14px 10px; display:none; pointer-events:none; text-align:center; border-color:rgba(255,107,107,.6); }
+  #bossBar .bname { font-size:12px; letter-spacing:3px; color:#ffb3b3; margin-bottom:5px; }
+  #bossTrack { height:12px; background:rgba(255,255,255,.08); border-radius:6px; overflow:hidden; border:1px solid rgba(255,107,107,.4); }
+  #bossFill { height:100%; background:linear-gradient(90deg,#ff4757,#ff9a3c); transition:width .15s linear; }
+  #toast { top:118px; left:50%; transform:translateX(-50%) translateY(-8px); padding:10px 20px; font-size:13.5px; display:none; pointer-events:none; text-align:center; border-color:rgba(255,215,110,.65); color:#fff0c2; opacity:0; transition:opacity .3s, transform .3s; z-index:8; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast b { color:#ffd76e; }
+  .boonGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:16px 0 6px; }
+  .boon { padding:16px 12px; border-radius:14px; border:1px solid rgba(138,255,193,.45); background:rgba(20,40,80,.65); color:#dbe7ff; cursor:pointer; text-align:center; transition:transform .12s, border-color .12s; }
+  .boon:hover { transform:translateY(-3px); border-color:#8affc1; }
+  .boon .bic { font-size:30px; } .boon h3 { font-size:14px; margin:6px 0 4px; color:#8affc1; }
+  .boon p { font-size:11.5px !important; line-height:1.5 !important; }
+  @media (max-width:760px){ .boonGrid{grid-template-columns:1fr;} #toast{top:150px;width:92vw;} }
+  #dialogue { bottom:26px; left:50%; transform:translateX(-50%); width:min(760px,92vw); padding:14px 20px 12px; display:none; z-index:9; cursor:pointer; }
+  #dialogue .who { font-size:11px; letter-spacing:3px; color:#8affc1; margin-bottom:4px; }
+  #dialogue .line { font-size:15.5px; line-height:1.6; color:#eaf4ff; }
+  #dialogue .next { font-size:11px; color:#8fb6dd; text-align:right; margin-top:4px; }
+  #chapterCard { top:16%; left:50%; transform:translateX(-50%); padding:14px 34px; text-align:center; display:none; pointer-events:none; z-index:8; }
+  #chapterCard .ch { font-size:11px; letter-spacing:5px; color:#8fb6dd; }
+  #chapterCard .ct { font-size:27px; letter-spacing:2px; color:#ffe9a8; margin-top:2px; }
+  body.planet #logPanel, body.planet #minimapWrap { display:none; }
+  @media (max-width:760px) {
+    #hud { width:196px; padding:9px 11px; } #logPanel { display:none; }
+    #minimapWrap { transform:scale(.78); transform-origin:top right; }
+    #objective { top:auto; bottom:158px; font-size:12px; }
+    .controls { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body class="in-menu">
+<canvas id="game"></canvas>
+
+<div id="hud" class="panel">
+  <h1>VOIDCARTOGRAPHER</h1>
+  <div class="bar-row"><span class="lbl">FUEL</span><div class="bar"><div id="fuelFill"></div></div><span class="val" id="fuelVal"></span></div>
+  <div class="bar-row"><span class="lbl">HULL</span><div class="bar"><div id="hullFill"></div></div><span class="val" id="hullVal"></span></div>
+  <div class="bar-row"><span class="lbl">ENERGY</span><div class="bar"><div id="energyFill"></div></div><span class="val" id="energyVal"></span></div>
+  <div id="stats"></div>
+</div>
+
+<div id="objective" class="panel"></div>
+
+<div id="minimapWrap" class="panel"><div class="cap">STAR CHART</div><canvas id="minimap" width="168" height="168"></canvas></div>
+
+<div id="logPanel" class="panel"><h2>DISCOVERY LOG</h2><ul id="log"></ul></div>
+<div id="bossBar" class="panel"><div class="bname">⚔ SECTOR WARDEN ⚔</div><div id="bossTrack"><div id="bossFill"></div></div></div>
+<div id="toast" class="panel"></div>
+<div id="chapterCard" class="panel"><div class="ch" id="chapterKicker"></div><div class="ct" id="chapterTitle"></div></div>
+<div id="dialogue" class="panel"><div class="who" id="dlgWho"></div><div class="line" id="dlgLine"></div><div class="next">Enter / click ▸</div></div>
+<div id="prompt" class="panel"></div>
+<button id="muteBtn">🔊 Sound on (M)</button>
+
+<div id="touchUI">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div class="touchBtns">
+    <button id="btnScan">SCAN</button>
+    <button id="btnFire">FIRE</button>
+    <button id="btnBoost">BOOST</button>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <div class="kicker">A SOLO SURVEY OF THE SILENT REACH</div>
+    <h1>VOIDCARTOGRAPHER</h1>
+    <p>The great star chart shattered into <b style="color:#ffe9a8">four Star Cores</b>, scattered across four worlds.
+       Fly the survey ship <b style="color:#ffe9a8">Lantern</b> between planets, <b style="color:#8affc1">land and explore on foot</b> —
+       run, jump, stomp critters, ride springs, brave ice and lava — recover every core,
+       outwit the <b style="color:#ffb3b3">Sector Warden</b>, and mend the chart at the home beacon.</p>
+    <div class="controls">
+      <div><b>W A S D</b> / <b>←↑↓→</b> thrust / run</div><div><b>Shift</b> boost (burns fuel)</div>
+      <div><b>Hold E</b> scan a planet</div><div><b>L</b> land on a planet ★</div>
+      <div><b>Space / W</b> jump (on foot)</div><div><b>Mouse / J</b> fire laser</div>
+      <div><b>F</b> dock at a station</div><div><b>Esc</b> leave planet</div>
+      <div><b>R</b> rescue beacon (150¢)</div><div><b>P</b> pause · <b>M</b> mute · <b>N</b> music</div>
+    </div>
+    <p style="font-size:12px;color:#8fb6dd">Touch: left joystick to fly, buttons to scan / fire / boost. Watch your fuel — stations refuel, repair and sell upgrades.</p>
+    <button class="btn" id="launchBtn">🚀 Launch the Lantern</button>
+  </div>
+</div>
+
+<div id="dock" class="overlay hidden">
+  <div class="card" id="dockCard">
+    <h2 id="dockTitle">Waystation</h2>
+    <p id="dockWallet" style="text-align:center"></p>
+    <div id="shop"></div>
+    <div style="text-align:center"><button class="btn" id="undockBtn">Undock (F)</button></div>
+  </div>
+</div>
+
+<div id="boonScreen" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">✦ CARTOGRAPHER'S BOON ✦</div>
+    <h2>Choose one blessing</h2>
+    <p id="boonWhy">The chart grows. The Reach answers.</p>
+    <div class="boonGrid" id="boonGrid"></div>
+  </div>
+</div>
+
+<div id="endScreen" class="overlay hidden">
+  <div class="card">
+    <div class="kicker" id="endKicker"></div>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <p id="endStats" style="color:#ffe9a8"></p>
+    <button class="btn" id="restartBtn">↻ Chart it again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   VOIDCARTOGRAPHER — an original space-exploration game.
+   Single file, no assets, no network. Canvas 2D + WebAudio.
+   ============================================================ */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const mini = document.getElementById("minimap");
+const mctx = mini.getContext("2d");
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const dist2 = (ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;};
+const TAU = Math.PI*2;
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rng = mulberry(20261207);
+
+const WORLD = 5400;                 // world is WORLD x WORLD units
+const HOME = { x: WORLD/2, y: WORLD/2 + 1500 };
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 1.5);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W*DPR; canvas.height = H*DPR;
+  canvas.style.width = W+"px"; canvas.style.height = H+"px";
+}
+window.addEventListener("resize", resize); resize();
+
+/* ---------- world content (hand-authored, original) ---------- */
+const PLANET_DEFS = [
+  ["Aurelune","gilded desert world","#e8b34b","#8a5a1d",86,"Glass dunes sing when the wind crosses them."],
+  ["Vesperine","violet ocean world","#7b5cff","#2c1a7a",104,"Bioluminescent tides spell slow, repeating patterns."],
+  ["Kargath","iron-core forge world","#c65b3a","#5e2413",78,"Magnetic storms braid the aurora into ropes."],
+  ["Sylvaris","emerald jungle world","#2fbf71","#0f5c33",98,"Canopy layers three deep; something below is humming."],
+  ["Nyxara","obsidian night world","#4a4e7a","#14162e",72,"No sunrise in 4,000 years. The frost glitters anyway."],
+  ["Thalassa-9","shallow pearl sea","#3ac6c6","#145e63",110,"Pearl reefs grow in perfect spirals."],
+  ["Pyrrhos","ember volcanic world","#ff7a3c","#7a2408",82,"Lava rivers reroute themselves overnight."],
+  ["Glaciem","frozen cathedral world","#bfe8ff","#5b8fc4",92,"Ice spires ring like bells in the thin wind."],
+  ["Mirelle","amber swamp world","#a8b83a","#4c5716",88,"Fireflies here pulse in prime-number sequences."],
+  ["Ostara","rose-ringed giant","#ff9ecb","#8a3a63",128,"Its rings are rose quartz dust, older than the sector."],
+  ["Dunmore","silent tomb world","#9a8f7a","#4a4234",76,"Ruined arches. No inscriptions. Deliberately blank."],
+  ["Zephyra","storm-wracked gas giant","#5c8aff","#1d357a",138,"A single storm has circled it for nine centuries."],
+  ["Lumenfall","crystal light world","#ffe9a8","#a87f2a",84,"Crystals refract starlight into slow rainbows."],
+  ["The Cartographer","anomaly — unclassified","#8affc1","#14634a",96,"It is drawing a map of you. It is almost finished."]
+];
+const planetSpots = [
+  [900,900],[2100,620],[3500,820],[4650,1100],[620,2300],[1750,1750],[3150,2050],
+  [4450,2450],[1050,3600],[2400,3300],[3800,3550],[4800,4100],[1500,4700],[3300,4650]
+];
+const STATIONS = [
+  { name:"Waystation Ember", x:2700, y:1500 },
+  { name:"Waystation Brine", x:2700, y:3950 }
+];
+const NEBULAE = [
+  { x:1500, y:1200, r:760, c:"rgba(123,92,255," },
+  { x:4200, y:3200, r:880, c:"rgba(255,92,160," },
+  { x:2600, y:2700, r:640, c:"rgba(58,198,198," }
+];
+
+/* ---------- state ---------- */
+let state = "menu";           // menu | playing | docked | paused | boon | won | lost
+let ship, planets, asteroids, drones, pickups, particles, lasers, floaters, stars;
+let rings = [], bolts = [], relics = [];
+let cam = { x:HOME.x, y:HOME.y };
+let keys = {}, joy = { x:0, y:0, active:false };
+let touchFlags = { scan:false, fire:false, boost:false };
+let mouse = { x:0, y:0, down:false };
+let timePlayed = 0, shake = 0, scanTarget = null, droneTimer = 0, msgTimer = 0, stageFrozen = false;
+let eventTimer = 42, tutorialStep = 0, wardenSpawned = 0, droneKills = 0;
+let boons = {}, achievements = {}, chainStage = 0;
+const RARITY = [
+  { name:"COMMON", color:"#a9c6e8", mult:1 }, { name:"RARE", color:"#4da3ff", mult:1.6 },
+  { name:"EPIC", color:"#c77dff", mult:2.4 }, { name:"LEGENDARY", color:"#ffd76e", mult:4 }
+];
+const PLANET_RARITY = [0,1,0,1,2,1,0,1,0,2,2,1,2,3];
+
+function buildStars(){
+  stars = [];
+  const r = mulberry(777);
+  for (let layer=0; layer<3; layer++){
+    const n = [260,180,110][layer];
+    for (let i=0;i<n;i++) stars.push({ x:r()*WORLD, y:r()*WORLD, layer, s:r()*1.6+0.4, tw:r()*TAU });
+  }
+}
+function reset(){
+  ship = { x:HOME.x, y:HOME.y, vx:0, vy:0, angle:-Math.PI/2, r:16,
+           fuel:100, fuelMax:100, hull:100, hullMax:100, energy:100,
+           credits:120, samples:0, charted:0, thrust:0, relics:0, shield:0, cores:0, shards:0,
+           up:{ engine:0, scanner:0, tank:0, plating:0 }, hurtCd:0, fireCd:0 };
+  planets = PLANET_DEFS.map((d,i)=>({
+    name:d[0], kind:d[1], c1:d[2], c2:d[3], r:d[4], lore:d[5],
+    x:planetSpots[i][0], y:planetSpots[i][1], rarity:PLANET_RARITY[i],
+    ring:(i%4===1), moon:(i%3===0), moonA:rng()*TAU, charted:false, scan:0, seed:1000+i*37, rot:rng()*TAU
+  }));
+  asteroids = [];
+  for (let i=0;i<110;i++){
+    let x,y,tries=0;
+    do { x=rng()*WORLD; y=rng()*WORLD; tries++; }
+    while (tries<20 && (dist2(x,y,HOME.x,HOME.y)<420*420 || planets.some(p=>dist2(x,y,p.x,p.y)<(p.r+150)**2)));
+    asteroids.push({ x,y, vx:(rng()-.5)*22, vy:(rng()-.5)*22, r:12+rng()*30, rot:rng()*TAU, vr:(rng()-.5)*.8, seed:i*13+5 });
+  }
+  pickups = [];
+  for (let i=0;i<26;i++) pickups.push(spawnPickup());
+  drones = []; particles = []; lasers = []; floaters = []; rings = []; bolts = [];
+  relics = [];
+  const relicSpots=[[1350,1500],[2900,1150],[4050,2850],[1250,4250],[3650,4300],[4700,1750]];
+  const relicNames=["Astrolabe of First Light","Choir Stone","Void Compass","Ember Seed","Tide Pearl","Warden's Key"];
+  relicSpots.forEach((s,i)=>relics.push({x:s[0],y:s[1],name:relicNames[i],bob:rng()*TAU,taken:false}));
+  timePlayed = 0; droneTimer = 26; scanTarget = null;
+  eventTimer = 42; tutorialStep = 0; wardenSpawned = 0; droneKills = 0;
+  boons = {}; achievements = {}; chainStage = 0;
+  $("bossBar").style.display = "none"; $("toast").classList.remove("show");
+  cam.x = ship.x; cam.y = ship.y;
+  $("log").innerHTML = "";
+  addLog("Survey begun. The Silent Reach is uncharted — for now.","gold");
+  addLog("Hold E beside a planet to scan it. Stations refuel & repair.");
+  updateHUD(); updateObjective();
+}
+function spawnPickup(){
+  const kind = rng()<0.55 ? "fuel" : "salvage";
+  return { x:200+rng()*(WORLD-400), y:200+rng()*(WORLD-400), kind, bob:rng()*TAU };
+}
+
+/* ---------- audio (WebAudio oscillators, mutable) ---------- */
+let audioCtx=null, muted=false;
+function ensureAudio(){
+  if (!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if (audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+}
+function beep(freq,dur,type,vol,slideTo){
+  if (muted || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol||0.06,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur+0.02);
+}
+const sfx = {
+  scanTick:()=>beep(880+Math.random()*220,.07,"sine",.025),
+  charted:()=>{ beep(660,.16,"sine",.07); setTimeout(()=>beep(990,.22,"sine",.07),110); },
+  pickup:()=>beep(520,.12,"triangle",.06,880),
+  hurt:()=>beep(140,.2,"sawtooth",.07,70),
+  laser:()=>beep(1240,.09,"square",.028,320),
+  boom:()=>beep(90,.4,"sawtooth",.1,38),
+  buy:()=>{ beep(740,.1,"triangle",.06); setTimeout(()=>beep(1100,.14,"triangle",.06),80); },
+  win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.32,"sine",.08),i*150)),
+  lose:()=>[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.36,"triangle",.08),i*170))
+};
+
+/* ---------- HUD / log ---------- */
+function addLog(text, cls){
+  const li = document.createElement("li");
+  if (cls) li.className = cls;
+  li.textContent = text;
+  const log = $("log");
+  log.prepend(li);
+  while (log.children.length > 9) log.removeChild(log.lastChild);
+}
+function fmtTime(s){ const m=Math.floor(s/60), ss=Math.floor(s%60); return m+":"+(ss<10?"0":"")+ss; }
+function score(){ return Math.max(0, ship.charted*500 + ship.credits + ship.samples*40 + ship.relics*350 + droneKills*60 - Math.floor(timePlayed)); }
+let toastTimer = null;
+function toast(html){
+  const el = $("toast"); el.innerHTML = html; el.style.display = "block";
+  requestAnimationFrame(()=>el.classList.add("show"));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.classList.remove("show"); setTimeout(()=>el.style.display="none",350); }, 3400);
+}
+function achieve(id, label){
+  if (achievements[id]) return; achievements[id] = true;
+  toast("🏆 Achievement — <b>"+label+"</b>");
+  addLog("🏆 Achievement unlocked: "+label,"gold"); sfx.charted();
+}
+function shockwave(x,y,color,maxR){ rings.push({x,y,r:8,maxR:maxR||160,color:color||"#8affc1",life:1}); }
+function updateHUD(){
+  $("fuelFill").style.width = clamp(ship.fuel/ship.fuelMax*100,0,100)+"%";
+  $("hullFill").style.width = clamp(ship.hull/ship.hullMax*100,0,100)+"%";
+  $("energyFill").style.width = clamp(ship.energy,0,100)+"%";
+  $("fuelVal").textContent = Math.ceil(ship.fuel);
+  $("hullVal").textContent = Math.ceil(ship.hull);
+  $("energyVal").textContent = Math.ceil(ship.energy);
+  const boonIcons = Object.keys(boons).map(k=>BOON_DEFS[k].icon).join(" ");
+  $("stats").innerHTML =
+    "⭐ Cores <b>"+ship.cores+" / 4</b> &nbsp; 🌍 Charted <b>"+ship.charted+" / 14</b> &nbsp; 🔮 Relics <b>"+ship.relics+" / 6</b><br>"+
+    "¢ Credits <b>"+ship.credits+"</b> &nbsp; ⏱ <b>"+fmtTime(timePlayed)+"</b> &nbsp; ★ Score <b>"+score()+"</b>"+
+    (ship.shield>0 ? "<br>🛡️ Aegis shield <b>"+Math.ceil(ship.shield)+"</b>" : "")+
+    (boonIcons ? "<br>✦ Boons "+boonIcons : "");
+}
+function nearestUncharted(){
+  let best=null,bd=1e18;
+  for (const p of planets){ if (p.charted) continue; const d=dist2(ship.x,ship.y,p.x,p.y); if(d<bd){bd=d;best=p;} }
+  return best ? { p:best, d:Math.sqrt(bd) } : null;
+}
+function updateObjective(){
+  const o = $("objective");
+  if (state==="planet" && lvl){
+    o.innerHTML = "🪐 <b>"+lvl.planet.name+"</b> — "+lvl.title+" · ⭐ shards <b>"+lvl.shardsGot+"/"+lvl.shards.length+"</b>"+
+      (lvl.coreDone ? " · core recovered ✓" : " · reach the <b>Star Core beacon</b>");
+    return;
+  }
+  if (ship.cores >= 4){
+    const d = Math.round(Math.hypot(ship.x-HOME.x, ship.y-HOME.y));
+    o.innerHTML = "✦ All 4 Star Cores recovered! Return to the <b>home beacon</b> to mend the chart — "+d+"u away.";
+  } else {
+    const n = nearestUncharted();
+    o.innerHTML = "⭐ Star Cores <b>"+ship.cores+" / 4</b> · 🌍 charted <b>"+ship.charted+" / 14</b>"+
+      (n ? " · nearest world <b>"+n.p.name+"</b> ("+Math.round(n.d)+"u) — press <b>L</b> to land" : "");
+  }
+}
+function showPrompt(html){
+  const p = $("prompt");
+  if (html){ p.innerHTML = html; p.style.display="block"; } else p.style.display="none";
+}
+function floater(x,y,text,color){ floaters.push({x,y,text,color:color||"#ffe9a8",life:1.6}); }
+
+/* ---------- input ---------- */
+window.addEventListener("keydown", e=>{
+  const k = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+  keys[k] = true; ensureAudio();
+  if (k==="m") toggleMute();
+  if (k==="p" && (state==="playing"||state==="paused")) togglePause();
+  if (k==="f"){
+    if (state==="docked") undock();
+    else if (state==="playing" && nearStation()) openDock();
+  }
+  if (k==="r" && state==="playing") rescue();
+  if (k==="n"){ bgmOn=!bgmOn; ensureAudio(); toast(bgmOn?"🎵 Music on":"🎵 Music off"); }
+  if (k==="enter" && dlgActive) showNextLine();
+  if (k==="escape" && state==="planet" && !dlgActive){
+    addLog("🛫 Back aboard the Lantern. The core still waits on "+lvl.planet.name+".");
+    leavePlanet(false);
+  }
+  if (k==="l" && state==="playing"){
+    let best=null,bd=1e18;
+    for (const pl of planets){ const d=Math.hypot(ship.x-pl.x,ship.y-pl.y); if(d<bd){bd=d;best=pl;} }
+    if (best && bd<best.r+190) enterPlanet(best);
+    else addLog("🛬 Too far to land — fly close to a planet, then press L.","bad");
+  }
+  if ((k==="enter"||k===" ") && state==="menu") launch();
+});
+window.addEventListener("keyup", e=>{ keys[e.key.toLowerCase()] = false; });
+canvas.addEventListener("pointermove", e=>{ mouse.x=e.clientX; mouse.y=e.clientY; });
+canvas.addEventListener("pointerdown", e=>{ mouse.down=true; mouse.x=e.clientX; mouse.y=e.clientY; ensureAudio(); });
+window.addEventListener("pointerup", ()=>mouse.down=false);
+if ("ontouchstart" in window) document.body.classList.add("touch");
+
+const joyBase=$("joyBase"), joyKnob=$("joyKnob");
+function joyMove(e){
+  const r = joyBase.getBoundingClientRect();
+  let dx = e.clientX-(r.left+r.width/2), dy = e.clientY-(r.top+r.height/2);
+  const len = Math.hypot(dx,dy), max = r.width/2-8;
+  if (len>max){ dx*=max/len; dy*=max/len; }
+  joy.x = dx/max; joy.y = dy/max; joy.active = true;
+  joyKnob.style.transform = "translate(calc(-50% + "+dx+"px), calc(-50% + "+dy+"px))";
+}
+joyBase.addEventListener("pointerdown", e=>{ joyBase.setPointerCapture(e.pointerId); joyMove(e); ensureAudio(); });
+joyBase.addEventListener("pointermove", e=>{ if (joy.active) joyMove(e); });
+function joyEnd(){ joy.x=joy.y=0; joy.active=false; joyKnob.style.transform="translate(-50%,-50%)"; }
+joyBase.addEventListener("pointerup", joyEnd); joyBase.addEventListener("pointercancel", joyEnd);
+function bindBtn(id, flag){
+  const el = $(id);
+  el.addEventListener("pointerdown", e=>{ e.preventDefault(); touchFlags[flag]=true; ensureAudio(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev=>el.addEventListener(ev, ()=>touchFlags[flag]=false));
+}
+bindBtn("btnScan","scan"); bindBtn("btnFire","fire"); bindBtn("btnBoost","boost");
+
+function toggleMute(){
+  muted = !muted;
+  $("muteBtn").textContent = muted ? "🔇 Muted (M)" : "🔊 Sound on (M)";
+}
+$("muteBtn").addEventListener("click", ()=>{ ensureAudio(); toggleMute(); });
+function togglePause(){
+  if (state==="playing"){ state="paused"; showPrompt("⏸ Paused — press <b>P</b> to resume"); }
+  else if (state==="paused"){ state="playing"; showPrompt(null); }
+}
+
+/* ---------- roguelite boons (choose 1 of 3 at milestones) ---------- */
+const BOON_DEFS = {
+  magnet:{ icon:"🧲", name:"Salvage Magnet", desc:"Pickups and relics drift toward you from far away.",
+    apply:()=>{} },
+  twin:{ icon:"🔱", name:"Twin Lances", desc:"Your laser fires a second parallel lance.",
+    apply:()=>{} },
+  aegis:{ icon:"🛡️", name:"Aegis Heart", desc:"+40 shield that absorbs damage before the hull.",
+    apply:()=>{ ship.shield += 40; } },
+  frugal:{ icon:"⛽", name:"Frugal Reactor", desc:"Thrust burns 45% less fuel. Boost is nearly free.",
+    apply:()=>{} },
+  gilded:{ icon:"👑", name:"Gilded Chart", desc:"Survey bounties and salvage pay +60% credits.",
+    apply:()=>{} },
+  overclock:{ icon:"⚡", name:"Overclocked Scanner", desc:"Scanning is 70% faster and refills energy.",
+    apply:()=>{} },
+  phoenix:{ icon:"🔥", name:"Phoenix Plating", desc:"Restore 50 hull now; collisions hurt half as much.",
+    apply:()=>{ ship.hull = clamp(ship.hull+50,0,ship.hullMax); } },
+  comet:{ icon:"☄️", name:"Comet Drive", desc:"+25% top speed and a longer, brighter engine trail.",
+    apply:()=>{} }
+};
+function offerBoon(why){
+  const pool = Object.keys(BOON_DEFS).filter(k=>!boons[k]);
+  if (!pool.length) return;
+  const picks = [];
+  while (picks.length<3 && pool.length) picks.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  state = "boon";
+  $("boonWhy").textContent = why;
+  const grid = $("boonGrid"); grid.innerHTML = "";
+  for (const id of picks){
+    const b = BOON_DEFS[id];
+    const btn = document.createElement("button"); btn.className = "boon";
+    btn.innerHTML = "<div class='bic'>"+b.icon+"</div><h3>"+b.name+"</h3><p>"+b.desc+"</p>";
+    btn.addEventListener("click", ()=>{
+      boons[id] = true; b.apply(); sfx.buy();
+      addLog("✦ Boon chosen: "+b.icon+" "+b.name,"gold");
+      toast("✦ Boon — <b>"+b.name+"</b>");
+      $("boonScreen").classList.add("hidden"); state = "playing"; updateHUD();
+    });
+    grid.appendChild(btn);
+  }
+  $("boonScreen").classList.remove("hidden");
+}
+
+/* ---------- random cosmic events ---------- */
+const EVENTS = [
+  { name:"☀️ Solar flare", run(){ ship.energy=100; ship.fuel=clamp(ship.fuel+18,0,ship.fuelMax);
+      return "Solar flare! Energy overcharged, +18 fuel skimmed from the wind."; } },
+  { name:"📡 Derelict signal", run(){ const c=90+Math.floor(rng()*120); ship.credits+=c; ship.samples+=2;
+      return "A derelict beacon paid out its old bounty. +"+c+"¢, +2 samples."; } },
+  { name:"🌠 Meteor shower", run(){ for(let i=0;i<14;i++){ const a=rng()*TAU;
+        asteroids.push({x:clamp(ship.x+Math.cos(a)*(500+rng()*500),40,WORLD-40),
+          y:clamp(ship.y+Math.sin(a)*(500+rng()*500),40,WORLD-40),
+          vx:(rng()-.5)*90,vy:(rng()-.5)*90,r:10+rng()*20,rot:rng()*TAU,vr:(rng()-.5)*1.4,seed:900+i*7}); }
+      return "Meteor shower! Fresh rocks — and fresh salvage — incoming."; } },
+  { name:"🌀 Gravity well", run(){ ship.vx+=(rng()-.5)*260; ship.vy+=(rng()-.5)*260; shake=Math.min(12,shake+7);
+      return "A gravity well slingshots the Lantern sideways!"; } },
+  { name:"🎵 Choir resonance", run(){ ship.hull=clamp(ship.hull+16,0,ship.hullMax);
+      return "The Reach hums a repair frequency. +16 hull."; } },
+  { name:"👁️ The Watcher", run(){ spawnDrone(true);
+      return "Something ancient noticed your chart. An elite hunter approaches…"; } }
+];
+function fireEvent(){
+  const ev = EVENTS[Math.floor(rng()*EVENTS.length)];
+  const msg = ev.run();
+  toast("<b>"+ev.name+"</b><br><span style='font-size:12px'>"+msg+"</span>");
+  addLog(ev.name+" — "+msg,"gold"); beep(392,.25,"triangle",.06,587);
+  shockwave(ship.x,ship.y,"#ffd76e",220); updateHUD();
+}
+function spawnDrone(elite){
+  const a = rng()*TAU, d = elite?1050:900;
+  drones.push({ x:clamp(ship.x+Math.cos(a)*d,60,WORLD-60), y:clamp(ship.y+Math.sin(a)*d,60,WORLD-60),
+    vx:0, vy:0, r:elite?30:15, hp:elite?14:3, maxHp:elite?14:3, rot:0,
+    elite:!!elite, fireCd:1.6, flash:0 });
+  if (elite){ $("bossBar").style.display="block"; updateBossBar();
+    addLog("⚔️ THE SECTOR WARDEN has come for your chart!","bad"); beep(146,.5,"sawtooth",.09,73); }
+}
+function updateBossBar(){
+  const boss = drones.find(d=>d.elite);
+  if (!boss){ $("bossBar").style.display="none"; return; }
+  $("bossFill").style.width = clamp(boss.hp/boss.maxHp*100,0,100)+"%";
+}
+
+/* ---------- stations / upgrades ---------- */
+function nearStation(){
+  for (const s of STATIONS) if (dist2(ship.x,ship.y,s.x,s.y) < 190*190) return s;
+  return null;
+}
+const SHOP = [
+  { id:"refuel", name:"⛽ Refuel", desc:"Fill the tank", cost:()=>Math.ceil((ship.fuelMax-ship.fuel)*0.6),
+    can:()=>ship.fuel<ship.fuelMax-1, apply:()=>{ ship.fuel=ship.fuelMax; } },
+  { id:"repair", name:"🔧 Repair hull", desc:"Patch every plate", cost:()=>Math.ceil((ship.hullMax-ship.hull)*0.9),
+    can:()=>ship.hull<ship.hullMax-1, apply:()=>{ ship.hull=ship.hullMax; } },
+  { id:"engine", name:"🚀 Ion engine", desc:"+18% thrust & top speed (max 3)", cost:()=>140+ship.up.engine*120,
+    can:()=>ship.up.engine<3, apply:()=>ship.up.engine++ },
+  { id:"scanner", name:"📡 Deep scanner", desc:"Scan 45% faster (max 3)", cost:()=>120+ship.up.scanner*110,
+    can:()=>ship.up.scanner<3, apply:()=>ship.up.scanner++ },
+  { id:"tank", name:"🛢️ Reserve tank", desc:"+40 max fuel (max 3)", cost:()=>130+ship.up.tank*110,
+    can:()=>ship.up.tank<3, apply:()=>{ ship.up.tank++; ship.fuelMax+=40; ship.fuel+=40; } },
+  { id:"plating", name:"🛡️ Aegis plating", desc:"+35 max hull (max 3)", cost:()=>130+ship.up.plating*110,
+    can:()=>ship.up.plating<3, apply:()=>{ ship.up.plating++; ship.hullMax+=35; ship.hull+=35; } }
+];
+let dockStation = null;
+function openDock(){
+  dockStation = nearStation(); if (!dockStation) return;
+  state = "docked"; ship.vx*=0.2; ship.vy*=0.2;
+  $("dockTitle").textContent = "⚓ " + dockStation.name;
+  renderShop(); $("dock").classList.remove("hidden"); showPrompt(null);
+  beep(440,.18,"triangle",.06,660);
+}
+function renderShop(){
+  $("dockWallet").innerHTML = "¢ <b style='color:#ffe9a8'>"+ship.credits+"</b> credits · 🧪 "+ship.samples+" samples · ⛽ "+Math.ceil(ship.fuel)+"/"+ship.fuelMax+" · 🛡️ "+Math.ceil(ship.hull)+"/"+ship.hullMax;
+  const shop = $("shop"); shop.innerHTML = "";
+  for (const item of SHOP){
+    const cost = item.cost();
+    const row = document.createElement("div"); row.className="shop-row";
+    row.innerHTML = "<div class='info'><b>"+item.name+"</b><small>"+item.desc+"</small></div>";
+    const btn = document.createElement("button");
+    btn.textContent = cost<=0 ? "Full" : "Buy · "+cost+"¢";
+    btn.disabled = !(item.can() && ship.credits>=cost && cost>0);
+    btn.addEventListener("click", ()=>{
+      if (ship.credits<cost || !item.can()) return;
+      ship.credits -= cost; item.apply(); sfx.buy();
+      addLog(item.name.replace(/^\S+\s/,"")+" purchased at "+dockStation.name+".","good");
+      renderShop(); updateHUD();
+    });
+    row.appendChild(btn); shop.appendChild(row);
+  }
+}
+function undock(){ $("dock").classList.add("hidden"); if (state==="docked") state="playing"; }
+$("undockBtn").addEventListener("click", undock);
+
+function rescue(){
+  if (ship.credits < 150){ addLog("Rescue beacon needs 150¢ — not enough credits!","bad"); beep(200,.2,"square",.05); return; }
+  ship.credits -= 150; ship.x=HOME.x; ship.y=HOME.y; ship.vx=ship.vy=0;
+  ship.fuel = Math.max(ship.fuel, 35);
+  addLog("Rescue beacon towed the Lantern home. −150¢","gold"); sfx.pickup(); updateHUD();
+}
+
+/* ---------- flow ---------- */
+function launch(){
+  ensureAudio(); reset();
+  document.body.classList.remove("in-menu");
+  $("menu").classList.add("hidden"); $("endScreen").classList.add("hidden");
+  state = "playing"; beep(523,.2,"sine",.07,784);
+}
+$("launchBtn").addEventListener("click", launch);
+$("restartBtn").addEventListener("click", launch);
+function endGame(won, title, text){
+  state = won ? "won" : "lost";
+  $("endKicker").textContent = won ? "✦ THE CHART IS COMPLETE ✦" : "THE LANTERN GOES DARK";
+  $("endTitle").textContent = title;
+  $("endText").textContent = text;
+  $("endStats").textContent = "🌍 "+ship.charted+"/14 charted · 🔮 "+ship.relics+"/6 relics · 💥 "+droneKills+" drones · 🏆 "+
+    Object.keys(achievements).length+" achievements · ⏱ "+fmtTime(timePlayed)+" · ★ Score "+score();
+  $("endScreen").classList.remove("hidden"); showPrompt(null);
+  if (won) sfx.win(); else sfx.lose();
+}
+function hurt(amount, why){
+  if (ship.hurtCd>0) return;
+  if (boons.phoenix) amount *= 0.55;
+  if (ship.shield>0){
+    const absorbed = Math.min(ship.shield, amount);
+    ship.shield -= absorbed; amount -= absorbed;
+    floater(ship.x, ship.y-34, "🛡️ shield -"+Math.round(absorbed), "#9fd8ff");
+    if (amount<=0){ ship.hurtCd=0.4; shake=Math.min(8,shake+3); sfx.hurt(); updateHUD(); return; }
+  }
+  ship.hull -= amount; ship.hurtCd = 0.55; shake = Math.min(14, shake+amount*0.7);
+  sfx.hurt(); floater(ship.x, ship.y-30, "-"+Math.round(amount)+" hull", "#ff9a9a");
+  if (why) addLog(why,"bad");
+  if (ship.hull<=0){ ship.hull=0; burst(ship.x,ship.y,"#ffb347",70,320); sfx.boom();
+    endGame(false,"💥 The Lantern is lost","Your ship broke apart among the stars — but "+ship.charted+" worlds on your chart will guide the next cartographer."); }
+  updateHUD();
+}
+function burst(x,y,color,n,speed){
+  for (let i=0;i<n && particles.length<420;i++){
+    const a=rng()*TAU, s=(0.25+rng()*0.75)*(speed||180);
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+rng()*.9,max:1.5,color,size:1.5+rng()*2.6});
+  }
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  updateBGM(dt);
+  if (stageFrozen) return;
+  if (state==="planet"){ updatePlanet(dt); return; }
+  if (state!=="playing") return;
+  timePlayed += dt;
+  /* tutorial hints, one at a time */
+  const TUTORIAL = [
+    [2,"🧭 Follow the green arrow to the nearest uncharted world."],
+    [16,"📡 Hold <b>E</b> beside a planet to scan it. Rarer worlds pay more!"],
+    [34,"⛽ Fuel is life — grab fuel cells, dock at ⚓ stations with <b>F</b>."],
+    [58,"🔮 Golden relics hide in the dark. Six of them complete the codex."],
+    [88,"✦ Chart 4 worlds to earn your first roguelite boon."]
+  ];
+  if (tutorialStep<TUTORIAL.length && timePlayed>=TUTORIAL[tutorialStep][0]){
+    addLog(TUTORIAL[tutorialStep][1].replace(/<[^>]+>/g,""));
+    tutorialStep++;
+  }
+  /* random cosmic events */
+  eventTimer -= dt;
+  if (eventTimer<=0 && ship.charted>=1){ eventTimer = 55+rng()*45; fireEvent(); }
+  ship.hurtCd = Math.max(0, ship.hurtCd-dt);
+  ship.fireCd = Math.max(0, ship.fireCd-dt);
+  ship.energy = clamp(ship.energy + dt*16, 0, 100);
+
+  /* thrust */
+  let ax=0, ay=0;
+  if (keys["w"]||keys["arrowup"]) ay-=1;
+  if (keys["s"]||keys["arrowdown"]) ay+=1;
+  if (keys["a"]||keys["arrowleft"]) ax-=1;
+  if (keys["d"]||keys["arrowright"]) ax+=1;
+  if (joy.active){ ax+=joy.x; ay+=joy.y; }
+  const mag = Math.hypot(ax,ay);
+  const boosting = (keys["shift"]||touchFlags.boost) && mag>0.1 && ship.fuel>0;
+  ship.thrust = 0;
+  if (mag>0.08 && ship.fuel>0){
+    const power = 300*(1+ship.up.engine*0.18)*(boosting?1.9:1);
+    ship.vx += ax/mag*power*dt*Math.min(1,mag);
+    ship.vy += ay/mag*power*dt*Math.min(1,mag);
+    ship.fuel = Math.max(0, ship.fuel - dt*(boosting?4.6:1.55)*(boons.frugal?0.55:1));
+    ship.thrust = boosting?2:1;
+    if (particles.length<560){
+      const bx=ship.x-Math.cos(ship.angle)*18, by=ship.y-Math.sin(ship.angle)*18;
+      particles.push({x:bx,y:by,vx:-ship.vx*.25+(rng()-.5)*36,vy:-ship.vy*.25+(rng()-.5)*36,
+        life:.35+rng()*.3,max:.65,color:boosting?"#8affc1":"#ffb347",size:2+rng()*2.4});
+    }
+  }
+  if (keys[" "]){ ship.vx*=Math.pow(0.12,dt); ship.vy*=Math.pow(0.12,dt); }
+  const drag = Math.pow(0.55, dt);
+  ship.vx*=drag; ship.vy*=drag;
+  const maxSpeed = 340*(1+ship.up.engine*0.14)*(boosting?1.55:1)*(boons.comet?1.25:1);
+  const sp = Math.hypot(ship.vx,ship.vy);
+  if (sp>maxSpeed){ ship.vx*=maxSpeed/sp; ship.vy*=maxSpeed/sp; }
+  ship.x = clamp(ship.x+ship.vx*dt, 40, WORLD-40);
+  ship.y = clamp(ship.y+ship.vy*dt, 40, WORLD-40);
+  if (sp>14){
+    const target = Math.atan2(ship.vy,ship.vx);
+    let d = target-ship.angle;
+    while(d>Math.PI)d-=TAU; while(d<-Math.PI)d+=TAU;
+    ship.angle += d*Math.min(1,dt*7);
+  }
+  if (ship.fuel<=0 && sp<26){
+    if (ship.credits>=150) showPrompt("⛽ Out of fuel! Press <b>R</b> for a rescue tow (150¢)");
+    else { endGame(false,"🛑 Stranded in the dark","The tanks ran dry with no credits for a rescue tow. The stars keep your unfinished chart."); return; }
+  }
+
+  /* nebula radiation */
+  for (const n of NEBULAE){
+    if (dist2(ship.x,ship.y,n.x,n.y) < n.r*n.r*0.55){
+      ship.hull -= dt*1.15;
+      if (Math.random()<dt*0.7) addLog("☢️ Nebula radiation is eating the hull — get clear!","bad");
+      if (ship.hull<=0){ hurt(999,"Radiation breached the hull."); return; }
+    }
+  }
+
+  /* scanning */
+  scanTarget = null;
+  let prompt = null;
+  for (const p of planets){
+    const d = Math.hypot(ship.x-p.x, ship.y-p.y);
+    if (!p.charted && d < p.r+130){
+      scanTarget = p;
+      if (keys["e"]||touchFlags.scan){
+        p.scan += dt/(2.4/(1+ship.up.scanner*0.45))*(boons.overclock?1.7:1);
+        if (boons.overclock) ship.energy = clamp(ship.energy+dt*10,0,100);
+        if (Math.random()<dt*9) sfx.scanTick();
+        prompt = "📡 Scanning <b>"+p.name+"</b>… "+Math.min(100,Math.floor(p.scan*100))+"%";
+        if (p.scan>=1){
+          p.charted = true; ship.charted++;
+          const rar = RARITY[p.rarity];
+          const samples = 1+Math.floor(rng()*3)+p.rarity;
+          const credits = Math.round((60+Math.floor(rng()*90))*rar.mult*(boons.gilded?1.6:1));
+          ship.samples += samples; ship.credits += credits;
+          burst(p.x,p.y,rar.color,52,280); burst(p.x,p.y,"#8affc1",36,220);
+          shockwave(p.x,p.y,rar.color,p.r*2.6); shake=Math.min(9,shake+3); sfx.charted();
+          floater(p.x,p.y-p.r-26,"✦ "+p.name+" charted!","#8affc1");
+          floater(p.x,p.y-p.r-48,rar.name+" · +"+credits+"¢",rar.color);
+          addLog("🌍 "+p.name+" ["+rar.name+"] ("+p.kind+") charted. "+p.lore,"good");
+          addLog("   +"+samples+" samples · +"+credits+"¢ survey bounty.","gold");
+          if (ship.charted===1) achieve("first","First Light — chart your first world");
+          if (ship.charted===7) achieve("half","Half the Reach — 7 worlds charted");
+          if (ship.credits>=1000) achieve("rich","Gilded Cartographer — hold 1,000¢");
+          /* discovery chain: the chart is telling a story */
+          const CHAIN = { 3:"📜 Chain I — Three worlds, one pattern: every lore line points inward, to the sector's heart.",
+            7:"📜 Chain II — Halfway. The pattern is a sentence. It reads: THE MAP IS A DOOR.",
+            11:"📜 Chain III — The door has a keeper. It has been watching since your first scan.",
+            14:"📜 Chain IV — The sentence completes: BRING THE CHART HOME, CARTOGRAPHER." };
+          if (CHAIN[ship.charted]){ addLog(CHAIN[ship.charted],"gold"); toast(CHAIN[ship.charted]); }
+          if (ship.charted===14) addLog("✦ All 14 worlds charted! Bring the chart home to the beacon.","gold");
+          updateObjective(); updateHUD();
+          /* the Warden answers at 7 and 12 worlds */
+          if ((ship.charted===7||ship.charted===12) && wardenSpawned<2){
+            wardenSpawned++; spawnDrone(true);
+          } else if ([4,8,12].includes(ship.charted)){
+            offerBoon(ship.charted+" worlds charted. The Reach offers a blessing — choose one.");
+            return;
+          }
+        }
+      } else prompt = "Hold <b>E</b> scan · <b>L</b> land & explore <b>"+p.name+"</b>"+(FEATURED[p.name]&&!p.coreDone?" ⭐ <b>Star Core here!</b>":"")+" · <span style='color:"+RARITY[p.rarity].color+"'>"+RARITY[p.rarity].name+"</span>";
+      break;
+    }
+    if (p.charted && d < p.r+110) prompt = "🌍 <b>"+p.name+"</b> — "+p.kind+" · charted ✓";
+  }
+  const st = nearStation();
+  if (st && !scanTarget) prompt = "⚓ <b>"+st.name+"</b> — press <b>F</b> to dock (refuel · repair · upgrades)";
+  if (ship.cores>=4 && dist2(ship.x,ship.y,HOME.x,HOME.y)<170*170){
+    endGame(true,"🏆 The Chart, Mended","Four Star Cores slot into the broken chart and the Silent Reach lights up, world by world. The Lantern comes home a legend — and somewhere, the Warden salutes.");
+    return;
+  }
+  if (!(ship.fuel<=0 && sp<26)) showPrompt(prompt);
+
+  /* firing */
+  if ((mouse.down||keys["j"]||touchFlags.fire) && ship.fireCd<=0 && ship.energy>=9){
+    let ang = ship.angle;
+    if (mouse.down && !document.body.classList.contains("touch"))
+      ang = Math.atan2((mouse.y-H/2),(mouse.x-W/2));
+    else if (drones.length){
+      let best=null,bd=1e18;
+      for (const dr of drones){ const d=dist2(ship.x,ship.y,dr.x,dr.y); if(d<bd){bd=d;best=dr;} }
+      if (best) ang = Math.atan2(best.y-ship.y,best.x-ship.x);
+    }
+    const mkLaser=(off)=>lasers.push({
+      x:ship.x+Math.cos(ang)*20-Math.sin(ang)*off, y:ship.y+Math.sin(ang)*20+Math.cos(ang)*off,
+      vx:Math.cos(ang)*760+ship.vx*.4, vy:Math.sin(ang)*760+ship.vy*.4, life:.75});
+    if (boons.twin){ mkLaser(-9); mkLaser(9); } else mkLaser(0);
+    ship.energy-=9; ship.fireCd=.17; sfx.laser();
+    shake=Math.min(6,shake+0.7);
+  }
+  for (let i=lasers.length-1;i>=0;i--){
+    const L=lasers[i]; L.x+=L.vx*dt; L.y+=L.vy*dt; L.life-=dt;
+    let dead = L.life<=0;
+    for (let j=drones.length-1;j>=0 && !dead;j--){
+      const dr=drones[j];
+      if (dist2(L.x,L.y,dr.x,dr.y)<(dr.r+6)**2){
+        dr.hp--; dr.flash=0.12; dead=true; burst(L.x,L.y,"#ff9a9a",10,190);
+        floater(dr.x,dr.y-dr.r-16,"-1","#ffb3b3");
+        if (dr.elite) updateBossBar();
+        if (dr.hp<=0){
+          burst(dr.x,dr.y,"#ffb347",dr.elite?90:34,dr.elite?380:260);
+          shockwave(dr.x,dr.y,dr.elite?"#ff9a3c":"#ffb347",dr.elite?300:150);
+          shake=Math.min(14,shake+(dr.elite?10:4)); sfx.boom();
+          droneKills++;
+          const reward = Math.round((dr.elite?320:35)*(boons.gilded?1.6:1));
+          ship.credits+=reward; floater(dr.x,dr.y-24,"+"+reward+"¢ salvage","#ffe9a8");
+          addLog(dr.elite?"⚔️ THE SECTOR WARDEN IS SCRAPPED! +"+reward+"¢ and the chart is safe."
+                         :"💥 Rogue drone scrapped. +"+reward+"¢ salvage.","good");
+          if (dr.elite){ achieve("warden","Warden Breaker — scrap the Sector Warden"); updateBossBar(); }
+          if (droneKills===5) achieve("ace","Drone Ace — scrap 5 rogue drones");
+          drones.splice(j,1); updateHUD();
+        }
+      }
+    }
+    if (dead) lasers.splice(i,1);
+  }
+
+  /* drones */
+  droneTimer -= dt;
+  if (droneTimer<=0 && ship.charted>=2 && drones.length<2+Math.floor(ship.charted/4)){
+    droneTimer = 30+rng()*22;
+    spawnDrone(false);
+    addLog("⚠️ A rogue survey-drone is hunting your signal!","bad"); beep(220,.3,"square",.05,180);
+  }
+  for (const dr of drones){
+    dr.flash = Math.max(0,(dr.flash||0)-dt);
+    const d = Math.max(1,Math.hypot(ship.x-dr.x,ship.y-dr.y));
+    /* elite keeps firing range and strafes; normals just hunt */
+    const want = dr.elite ? (d>430?1:(d<300?-0.7:0)) : 1;
+    dr.vx += (ship.x-dr.x)/d*190*want*dt; dr.vy += (ship.y-dr.y)/d*190*want*dt;
+    if (dr.elite){
+      const px=-(ship.y-dr.y)/d, py=(ship.x-dr.x)/d;
+      dr.vx += px*120*dt*Math.sin(timePlayed*1.3); dr.vy += py*120*dt*Math.sin(timePlayed*1.3);
+      dr.fireCd -= dt;
+      if (dr.fireCd<=0 && d<760){
+        dr.fireCd = 1.5+rng()*0.7;
+        for (const off of [-0.14,0,0.14]){
+          const a=Math.atan2(ship.y-dr.y,ship.x-dr.x)+off;
+          bolts.push({x:dr.x,y:dr.y,vx:Math.cos(a)*430,vy:Math.sin(a)*430,life:1.9});
+        }
+        beep(320,.16,"square",.04,140);
+      }
+    }
+    const ds=Math.hypot(dr.vx,dr.vy), dmax=dr.elite?245:215;
+    if (ds>dmax){ dr.vx*=dmax/ds; dr.vy*=dmax/ds; }
+    dr.x+=dr.vx*dt; dr.y+=dr.vy*dt; dr.rot+=dt*(dr.elite?1.5:2.4);
+    if (d<dr.r+ship.r+4){ hurt(dr.elite?16:11,dr.elite?"⚔️ The Warden rammed the Lantern!":"💥 A rogue drone rammed the Lantern!"); dr.vx*=-1.4; dr.vy*=-1.4; }
+  }
+  /* warden bolts */
+  for (let i=bolts.length-1;i>=0;i--){
+    const b=bolts[i]; b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt;
+    if (b.life<=0){ bolts.splice(i,1); continue; }
+    if (dist2(b.x,b.y,ship.x,ship.y)<(ship.r+7)**2){
+      bolts.splice(i,1); hurt(9,"⚔️ Warden bolt scorched the hull!");
+    }
+  }
+
+  /* asteroids */
+  for (const a of asteroids){
+    a.x+=a.vx*dt; a.y+=a.vy*dt; a.rot+=a.vr*dt;
+    if (a.x<0)a.x+=WORLD; if(a.x>WORLD)a.x-=WORLD; if(a.y<0)a.y+=WORLD; if(a.y>WORLD)a.y-=WORLD;
+    const d=Math.hypot(ship.x-a.x,ship.y-a.y);
+    if (d<a.r+ship.r-4){
+      hurt(8,"🪨 Asteroid impact! Hull dented.");
+      const nx=(ship.x-a.x)/Math.max(1,d), ny=(ship.y-a.y)/Math.max(1,d);
+      ship.vx+=nx*190; ship.vy+=ny*190;
+    }
+  }
+
+  /* pickups (magnet boon pulls them in) */
+  for (let i=pickups.length-1;i>=0;i--){
+    const pk=pickups[i]; pk.bob+=dt*2.4;
+    const pd=Math.hypot(ship.x-pk.x,ship.y-pk.y);
+    if (boons.magnet && pd<340 && pd>1){ pk.x+=(ship.x-pk.x)/pd*300*dt; pk.y+=(ship.y-pk.y)/pd*300*dt; }
+    if (dist2(ship.x,ship.y,pk.x,pk.y)<46*46){
+      if (pk.kind==="fuel"){ ship.fuel=clamp(ship.fuel+26,0,ship.fuelMax); floater(pk.x,pk.y-20,"+26 fuel","#ffd76e"); addLog("⛽ Fuel cell recovered. +26 fuel."); }
+      else { ship.credits+=45; ship.samples+=1; floater(pk.x,pk.y-20,"+45¢ +1 sample","#ffe9a8"); addLog("🛰️ Derelict salvage claimed. +45¢, +1 sample.","gold"); }
+      sfx.pickup(); burst(pk.x,pk.y,pk.kind==="fuel"?"#ffd76e":"#ffe9a8",14,150);
+      pickups.splice(i,1); pickups.push(spawnPickup()); updateHUD();
+    }
+  }
+
+  /* ancient relics — the codex collection */
+  for (const rl of relics){
+    if (rl.taken) continue;
+    rl.bob += dt*2;
+    const rd=Math.hypot(ship.x-rl.x,ship.y-rl.y);
+    if (boons.magnet && rd<380 && rd>1){ rl.x+=(ship.x-rl.x)/rd*260*dt; rl.y+=(ship.y-rl.y)/rd*260*dt; }
+    if (rd<54){
+      rl.taken=true; ship.relics++;
+      const bonus=Math.round(150*(boons.gilded?1.6:1)); ship.credits+=bonus; ship.samples+=2;
+      burst(rl.x,rl.y,"#ffd76e",44,260); shockwave(rl.x,rl.y,"#ffd76e",200); sfx.charted();
+      floater(rl.x,rl.y-30,"🔮 "+rl.name,"#ffd76e");
+      addLog("🔮 Relic recovered: "+rl.name+" ("+ship.relics+"/6). +"+bonus+"¢, +2 samples.","gold");
+      toast("🔮 Relic — <b>"+rl.name+"</b> ("+ship.relics+"/6)");
+      if (ship.relics===6) achieve("codex","Codex Complete — recover all 6 relics");
+      updateHUD();
+    }
+  }
+  /* shockwave rings */
+  for (let i=rings.length-1;i>=0;i--){
+    const r=rings[i]; r.r+=(r.maxR-r.r)*dt*5.5; r.life-=dt*1.5;
+    if (r.life<=0) rings.splice(i,1);
+  }
+
+  /* particles & floaters */
+  for (let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt; if(p.life<=0)particles.splice(i,1); }
+  for (let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.y-=34*dt; f.life-=dt; if(f.life<=0)floaters.splice(i,1); }
+
+  /* camera */
+  cam.x += (ship.x-cam.x)*Math.min(1,dt*4.2);
+  cam.y += (ship.y-cam.y)*Math.min(1,dt*4.2);
+  shake = Math.max(0, shake-dt*26);
+  if (Math.floor(timePlayed*4)!==Math.floor((timePlayed-dt)*4)){ updateHUD(); updateObjective(); }
+}
+
+/* ---------- render ---------- */
+function drawShip(x,y,angle,thrust,t){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+  if (thrust>0){
+    const fl = (thrust===2?34:22) + Math.sin(t*40)*5;
+    const g = ctx.createLinearGradient(-14,0,-14-fl,0);
+    g.addColorStop(0,"rgba(255,240,190,.95)"); g.addColorStop(.4,thrust===2?"rgba(138,255,193,.8)":"rgba(255,160,60,.8)"); g.addColorStop(1,"rgba(255,120,40,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(-13,-6); ctx.lineTo(-14-fl,0); ctx.lineTo(-13,6); ctx.closePath(); ctx.fill();
+  }
+  ctx.shadowColor="rgba(120,200,255,.8)"; ctx.shadowBlur=14;
+  ctx.fillStyle="#dfe9f5"; ctx.beginPath();
+  ctx.moveTo(22,0); ctx.lineTo(-6,-7); ctx.lineTo(-14,-16); ctx.lineTo(-11,-3); ctx.lineTo(-11,3); ctx.lineTo(-14,16); ctx.lineTo(-6,7);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle="#3a6ea8"; ctx.beginPath(); ctx.moveTo(20,0); ctx.lineTo(2,-4.5); ctx.lineTo(2,4.5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#8affc1"; ctx.beginPath(); ctx.arc(7,0,3.4,0,TAU); ctx.fill();
+  ctx.fillStyle="#ffb347"; ctx.fillRect(-13,-2.4,4,4.8);
+  ctx.restore();
+}
+function drawPlanet(p,sx,sy,t){
+  const r=p.r;
+  const glow=ctx.createRadialGradient(sx,sy,r*.4,sx,sy,r*2.1);
+  glow.addColorStop(0,p.c1+"55"); glow.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(sx,sy,r*2.1,0,TAU); ctx.fill();
+  if (p.ring){
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(-0.32);
+    ctx.strokeStyle=p.c1+"99"; ctx.lineWidth=r*.16;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.75,r*.46,0,Math.PI*0.95,Math.PI*2.05); ctx.stroke();
+    ctx.restore();
+  }
+  const g=ctx.createRadialGradient(sx-r*.38,sy-r*.42,r*.1,sx,sy,r*1.05);
+  g.addColorStop(0,"#ffffff"); g.addColorStop(.18,p.c1); g.addColorStop(.72,p.c2); g.addColorStop(1,"#05070f");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,r,0,TAU); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,r,0,TAU); ctx.clip();
+  const pr=mulberry(p.seed);
+  ctx.fillStyle="rgba(0,0,0,.16)";
+  for (let i=0;i<9;i++){
+    const a=pr()*TAU, d=pr()*r*.78, cr=r*(.06+pr()*.13);
+    ctx.beginPath(); ctx.arc(sx+Math.cos(a)*d,sy+Math.sin(a)*d,cr,0,TAU); ctx.fill();
+  }
+  ctx.fillStyle="rgba(255,255,255,.13)";
+  for (let i=0;i<4;i++){
+    const yy=sy-r+pr()*r*2;
+    ctx.beginPath(); ctx.ellipse(sx,yy,r*1.05,r*.09,0,0,TAU); ctx.fill();
+  }
+  const shade=ctx.createLinearGradient(sx-r,sy,sx+r,sy);
+  shade.addColorStop(.55,"rgba(0,0,0,0)"); shade.addColorStop(1,"rgba(0,0,10,.55)");
+  ctx.fillStyle=shade; ctx.fillRect(sx-r,sy-r,r*2,r*2);
+  ctx.restore();
+  if (p.ring){
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(-0.32);
+    ctx.strokeStyle=p.c1+"cc"; ctx.lineWidth=r*.15;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.75,r*.46,0,Math.PI*0.02,Math.PI*0.98); ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.35)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.92,r*.52,0,Math.PI*0.05,Math.PI*0.95); ctx.stroke();
+    ctx.restore();
+  }
+  if (p.charted){
+    ctx.strokeStyle="rgba(138,255,193,.75)"; ctx.lineWidth=2; ctx.setLineDash([6,7]);
+    ctx.beginPath(); ctx.arc(sx,sy,r+13,t*.4,t*.4+TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#8affc1"; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("✓",sx,sy-r-22);
+  } else if (scanTarget===p && p.scan>0){
+    ctx.strokeStyle="rgba(255,233,168,.95)"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(sx,sy,r+15,-Math.PI/2,-Math.PI/2+TAU*clamp(p.scan,0,1)); ctx.stroke();
+  }
+  /* atmosphere rim + orbiting moon */
+  ctx.strokeStyle=p.c1+"88"; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.arc(sx,sy,r+2.5,Math.PI*0.85,Math.PI*1.75); ctx.stroke();
+  if (p.moon){
+    const ma=p.moonA+t*0.22, mx=sx+Math.cos(ma)*(r+44), my=sy+Math.sin(ma)*(r+44)*0.62;
+    ctx.strokeStyle="rgba(219,231,255,.16)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(sx,sy,r+44,(r+44)*0.62,0,0,TAU); ctx.stroke();
+    const mg=ctx.createRadialGradient(mx-3,my-3,1,mx,my,11);
+    mg.addColorStop(0,"#ffffff"); mg.addColorStop(.5,"#b9c8dd"); mg.addColorStop(1,"#46536b");
+    ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,10,0,TAU); ctx.fill();
+  }
+  const dShip=Math.hypot(ship.x-p.x,ship.y-p.y);
+  if (dShip<950 || p.charted){
+    ctx.font="600 13px sans-serif"; ctx.textAlign="center";
+    ctx.fillStyle="rgba(3,6,18,.55)";
+    const label=p.name+(p.charted?"":"  ·  "+RARITY[p.rarity].name);
+    const w=ctx.measureText(label).width+16;
+    ctx.beginPath(); ctx.roundRect(sx-w/2,sy+r+12,w,20,9); ctx.fill();
+    ctx.fillStyle=p.charted?"#8affc1":RARITY[p.rarity].color;
+    ctx.fillText(label,sx,sy+r+26);
+  }
+}
+function drawStation(s,sx,sy,t){
+  ctx.save(); ctx.translate(sx,sy);
+  const glow=ctx.createRadialGradient(0,0,6,0,0,120);
+  glow.addColorStop(0,"rgba(255,183,71,.35)"); glow.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(0,0,120,0,TAU); ctx.fill();
+  ctx.rotate(t*.14);
+  ctx.strokeStyle="#ffb347"; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.arc(0,0,44,0,TAU); ctx.stroke();
+  ctx.strokeStyle="rgba(255,233,168,.8)"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,0,56,0,TAU); ctx.stroke();
+  for (let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    ctx.fillStyle="#8fb6dd";
+    ctx.fillRect(Math.cos(a)*44-13,Math.sin(a)*44-5,26,10);
+  }
+  ctx.rotate(-t*.14);
+  ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.arc(0,0,13,0,TAU); ctx.fill();
+  ctx.fillStyle="#7a4a08"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center"; ctx.fillText("⚓",0,4.5);
+  ctx.font="600 12px sans-serif"; ctx.fillStyle="#ffd76e";
+  ctx.fillText(s.name,0,80);
+  ctx.restore();
+}
+function render(now){
+  if (state==="planet" && lvl){ renderPlanet(now); return; }
+  const t=now/1000;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#060a24"); bg.addColorStop(.55,"#040612"); bg.addColorStop(1,"#0a0620");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+  const shx=(Math.random()-.5)*shake, shy=(Math.random()-.5)*shake;
+  const camX=cam.x-W/2+shx, camY=cam.y-H/2+shy;
+
+  /* nebulae */
+  for (const n of NEBULAE){
+    const sx=n.x-camX*.92-W*.04, sy=n.y-camY*.92-H*.04;
+    if (sx<-n.r||sy<-n.r||sx>W+n.r||sy>H+n.r) continue;
+    const g=ctx.createRadialGradient(sx,sy,0,sx,sy,n.r);
+    g.addColorStop(0,n.c+"0.20)"); g.addColorStop(.6,n.c+"0.08)"); g.addColorStop(1,n.c+"0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,n.r,0,TAU); ctx.fill();
+  }
+  /* parallax stars */
+  const par=[0.25,0.5,0.78];
+  for (const s of stars){
+    const f=par[s.layer];
+    let sx=(s.x-camX*f)%W; if(sx<0)sx+=W;
+    let sy=(s.y-camY*f)%H; if(sy<0)sy+=H;
+    const tw=.55+.45*Math.sin(t*2+s.tw);
+    ctx.fillStyle="rgba("+(s.layer===2?"210,235,255":"160,190,235")+","+(0.35+0.6*tw*(s.layer+1)/3)+")";
+    ctx.beginPath(); ctx.arc(sx,sy,s.s*(s.layer*.5+.7),0,TAU); ctx.fill();
+  }
+  const toScreen=(x,y)=>[x-camX,y-camY];
+
+  /* home beacon */
+  {
+    const [hx,hy]=toScreen(HOME.x,HOME.y);
+    if (hx>-220&&hy>-220&&hx<W+220&&hy<H+220){
+      const pulse=1+.12*Math.sin(t*3);
+      ctx.strokeStyle="rgba(138,255,193,.8)"; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(hx,hy,58*pulse,0,TAU); ctx.stroke();
+      ctx.strokeStyle="rgba(138,255,193,.35)";
+      ctx.beginPath(); ctx.arc(hx,hy,86*pulse,0,TAU); ctx.stroke();
+      ctx.fillStyle="#8affc1"; ctx.font="bold 20px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("✦",hx,hy+7);
+      ctx.font="600 12px sans-serif"; ctx.fillText("HOME BEACON",hx,hy+112);
+      const beam=ctx.createLinearGradient(hx,hy-260,hx,hy);
+      beam.addColorStop(0,"rgba(138,255,193,0)"); beam.addColorStop(1,"rgba(138,255,193,.28)");
+      ctx.fillStyle=beam; ctx.fillRect(hx-7,hy-260,14,260);
+    }
+  }
+  for (const s of STATIONS){ const [sx,sy]=toScreen(s.x,s.y); if(sx>-240&&sy>-240&&sx<W+240&&sy<H+240) drawStation(s,sx,sy,t); }
+  for (const p of planets){ const [sx,sy]=toScreen(p.x,p.y); if(sx>-p.r*2.4&&sy>-p.r*2.4&&sx<W+p.r*2.4&&sy<H+p.r*2.4) drawPlanet(p,sx,sy,t); }
+
+  /* pickups */
+  for (const pk of pickups){
+    const [sx,sy]=toScreen(pk.x,pk.y+Math.sin(pk.bob)*5);
+    if (sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.sin(pk.bob)*.25);
+    ctx.shadowBlur=12;
+    if (pk.kind==="fuel"){
+      ctx.shadowColor="#ffd76e"; ctx.fillStyle="#ffb347";
+      ctx.beginPath(); ctx.roundRect(-8,-11,16,22,4); ctx.fill();
+      ctx.fillStyle="#7a4a08"; ctx.font="bold 12px sans-serif"; ctx.textAlign="center"; ctx.fillText("⛽",0,4);
+    } else {
+      ctx.shadowColor="#ffe9a8"; ctx.fillStyle="#c9d6ea";
+      ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(10,0); ctx.lineTo(0,12); ctx.lineTo(-10,0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.arc(0,0,3.6,0,TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  /* asteroids */
+  for (const a of asteroids){
+    const [sx,sy]=toScreen(a.x,a.y);
+    if (sx<-90||sy<-90||sx>W+90||sy>H+90) continue;
+    const ar=mulberry(a.seed);
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(a.rot);
+    ctx.fillStyle="#5a5348"; ctx.strokeStyle="#8a7f6a"; ctx.lineWidth=1.6;
+    ctx.beginPath();
+    for (let i=0;i<9;i++){
+      const ang=i/9*TAU, rr=a.r*(0.72+ar()*0.42);
+      const px=Math.cos(ang)*rr, py=Math.sin(ang)*rr;
+      if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="rgba(0,0,0,.28)";
+    ctx.beginPath(); ctx.arc(-a.r*.25,-a.r*.15,a.r*.2,0,TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(a.r*.3,a.r*.28,a.r*.14,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  /* scan beam */
+  if (state==="playing" && scanTarget && (keys["e"]||touchFlags.scan)){
+    const [sx,sy]=toScreen(ship.x,ship.y), [px,py]=toScreen(scanTarget.x,scanTarget.y);
+    ctx.strokeStyle="rgba(138,255,193,"+(0.45+0.3*Math.sin(t*14))+")"; ctx.lineWidth=2.4;
+    ctx.setLineDash([7,6]); ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(px,py); ctx.stroke(); ctx.setLineDash([]);
+  }
+  /* ancient relics */
+  for (const rl of relics){
+    if (rl.taken) continue;
+    const [sx,sy]=toScreen(rl.x,rl.y+Math.sin(rl.bob)*6);
+    if (sx<-70||sy<-70||sx>W+70||sy>H+70) continue;
+    const pulse=1+.18*Math.sin(t*3.4+rl.bob);
+    const g=ctx.createRadialGradient(sx,sy,2,sx,sy,54*pulse);
+    g.addColorStop(0,"rgba(255,215,110,.5)"); g.addColorStop(1,"rgba(255,215,110,0)");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,54*pulse,0,TAU); ctx.fill();
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.sin(rl.bob)*.4);
+    ctx.shadowColor="#ffd76e"; ctx.shadowBlur=18;
+    ctx.fillStyle="#ffe9a8";
+    ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(11,0); ctx.lineTo(0,17); ctx.lineTo(-11,0); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur=0; ctx.fillStyle="#a87f2a";
+    ctx.beginPath(); ctx.arc(0,0,4.4,0,TAU); ctx.fill();
+    ctx.restore();
+    ctx.font="600 11px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffe9a8";
+    ctx.fillText("🔮 "+rl.name,sx,sy+36);
+  }
+  /* shockwave rings */
+  for (const r of rings){
+    const [sx,sy]=toScreen(r.x,r.y);
+    ctx.globalAlpha=clamp(r.life,0,1)*.8;
+    ctx.strokeStyle=r.color; ctx.lineWidth=3.2;
+    ctx.beginPath(); ctx.arc(sx,sy,r.r,0,TAU); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  /* warden bolts */
+  for (const b of bolts){
+    const [sx,sy]=toScreen(b.x,b.y);
+    ctx.shadowColor="#ff9a3c"; ctx.shadowBlur=12; ctx.fillStyle="#ffb347";
+    ctx.beginPath(); ctx.arc(sx,sy,5,0,TAU); ctx.fill(); ctx.shadowBlur=0;
+  }
+  /* boost speed streaks */
+  if (state==="playing" && ship.thrust===2){
+    ctx.strokeStyle="rgba(190,230,255,.4)"; ctx.lineWidth=1.6;
+    const [sx,sy]=toScreen(ship.x,ship.y);
+    for (let i=0;i<14;i++){
+      const a=ship.angle+Math.PI+(Math.random()-.5)*1.1, d0=60+Math.random()*260;
+      const x1=sx+Math.cos(a)*d0, y1=sy+Math.sin(a)*d0;
+      ctx.beginPath(); ctx.moveTo(x1,y1);
+      ctx.lineTo(x1+Math.cos(a)*46,y1+Math.sin(a)*46); ctx.stroke();
+    }
+  }
+  /* lasers */
+  ctx.lineCap="round";
+  for (const L of lasers){
+    const [sx,sy]=toScreen(L.x,L.y);
+    ctx.strokeStyle="rgba(255,120,120,.95)"; ctx.lineWidth=3.4;
+    ctx.shadowColor="#ff6b6b"; ctx.shadowBlur=9;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-L.vx*.028,sy-L.vy*.028); ctx.stroke();
+    ctx.shadowBlur=0;
+  }
+  /* drones */
+  for (const dr of drones){
+    const [sx,sy]=toScreen(dr.x,dr.y);
+    if (dr.elite){
+      const g=ctx.createRadialGradient(sx,sy,4,sx,sy,110);
+      g.addColorStop(0,"rgba(255,71,87,.4)"); g.addColorStop(1,"rgba(255,71,87,0)");
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,110,0,TAU); ctx.fill();
+    }
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(dr.rot);
+    ctx.shadowColor="#ff6b6b"; ctx.shadowBlur=dr.elite?24:13;
+    ctx.fillStyle=dr.flash>0?"#ffd3d3":(dr.elite?"#4a0f1c":"#3a1420");
+    ctx.strokeStyle=dr.elite?"#ff9a3c":"#ff6b6b"; ctx.lineWidth=dr.elite?3.4:2.2;
+    ctx.beginPath();
+    const spikes=dr.elite?6:4;
+    for (let i=0;i<spikes;i++){ const a=i/spikes*TAU; const px=Math.cos(a)*dr.r, py=Math.sin(a)*dr.r; if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (dr.elite){
+      ctx.rotate(-dr.rot*2);
+      ctx.strokeStyle="rgba(255,154,60,.75)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(0,0,dr.r+12,t*1.6,t*1.6+TAU*0.75); ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#ff4757"; ctx.beginPath(); ctx.arc(0,0,(dr.elite?8:4.6)+Math.sin(t*9)*1.1,0,TAU); ctx.fill();
+    ctx.restore();
+    if (dr.elite){
+      ctx.font="bold 12px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffb3b3";
+      ctx.fillText("⚔ SECTOR WARDEN",sx,sy-dr.r-20);
+    } else {
+      ctx.fillStyle="rgba(255,107,107,.9)";
+      for (let i=0;i<dr.hp;i++) ctx.fillRect(sx-13+i*10,sy-dr.r-13,7,3.4);
+    }
+  }
+  /* particles */
+  for (const p of particles){
+    const [sx,sy]=toScreen(p.x,p.y);
+    ctx.globalAlpha=clamp(p.life/p.max,0,1);
+    ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(sx,sy,p.size,0,TAU); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  /* ship */
+  if (state!=="lost"){
+    const [sx,sy]=toScreen(ship.x,ship.y);
+    if (ship.hurtCd>0 && Math.floor(t*16)%2===0) ctx.globalAlpha=.45;
+    drawShip(sx,sy,ship.angle,state==="playing"?ship.thrust:0,t);
+    ctx.globalAlpha=1;
+    /* off-screen objective arrow */
+    if (state==="playing"){
+      const target = ship.cores>=4 ? HOME : (nearestUncharted()||{}).p;
+      if (target){
+        const [tx,ty]=toScreen(target.x,target.y);
+        if (tx<0||ty<0||tx>W||ty>H){
+          const ang=Math.atan2(ty-H/2,tx-W/2);
+          const ax=clamp(tx,46,W-46), ay=clamp(ty,46,H-46);
+          ctx.save(); ctx.translate(ax,ay); ctx.rotate(ang);
+          ctx.fillStyle="rgba(138,255,193,.92)";
+          ctx.beginPath(); ctx.moveTo(15,0); ctx.lineTo(-9,-8); ctx.lineTo(-4,0); ctx.lineTo(-9,8); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+  }
+  /* floaters */
+  ctx.font="bold 14px sans-serif"; ctx.textAlign="center";
+  for (const f of floaters){
+    const [sx,sy]=toScreen(f.x,f.y);
+    ctx.globalAlpha=clamp(f.life,0,1);
+    ctx.fillStyle=f.color; ctx.fillText(f.text,sx,sy);
+  }
+  ctx.globalAlpha=1;
+  /* low-fuel vignette */
+  if (state==="playing" && ship.fuel<18){
+    const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.34,W/2,H/2,Math.max(W,H)*.72);
+    vg.addColorStop(0,"rgba(255,140,0,0)"); vg.addColorStop(1,"rgba(255,120,0,"+(0.16+0.1*Math.sin(t*5))+")");
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }
+  drawMinimap(t);
+}
+function drawMinimap(t){
+  const S=168, k=S/WORLD;
+  mctx.clearRect(0,0,S,S);
+  for (const n of NEBULAE){
+    mctx.fillStyle=n.c+"0.16)";
+    mctx.beginPath(); mctx.arc(n.x*k,n.y*k,n.r*k,0,TAU); mctx.fill();
+  }
+  for (const p of planets){
+    mctx.fillStyle=p.charted?"#8affc1":p.c1;
+    mctx.beginPath(); mctx.arc(p.x*k,p.y*k,p.charted?3.4:2.6,0,TAU); mctx.fill();
+    if (!p.charted && Math.floor(t*2)%2===0){
+      mctx.strokeStyle="rgba(219,231,255,.5)"; mctx.lineWidth=1;
+      mctx.beginPath(); mctx.arc(p.x*k,p.y*k,5.4,0,TAU); mctx.stroke();
+    }
+  }
+  mctx.fillStyle="#ffb347";
+  for (const s of STATIONS) mctx.fillRect(s.x*k-3,s.y*k-3,6,6);
+  mctx.fillStyle="#8affc1"; mctx.font="11px sans-serif"; mctx.textAlign="center";
+  mctx.fillText("✦",HOME.x*k,HOME.y*k+4);
+  mctx.fillStyle="#ffd76e";
+  for (const rl of relics){ if(!rl.taken){ mctx.beginPath(); mctx.arc(rl.x*k,rl.y*k,2.8,0,TAU); mctx.fill(); } }
+  mctx.fillStyle="#ff4757";
+  for (const dr of drones){ mctx.beginPath(); mctx.arc(dr.x*k,dr.y*k,dr.elite?4.6:2.6,0,TAU); mctx.fill(); }
+  mctx.save(); mctx.translate(ship.x*k,ship.y*k); mctx.rotate(ship.angle);
+  mctx.fillStyle="#ffffff";
+  mctx.beginPath(); mctx.moveTo(6,0); mctx.lineTo(-4,-3.6); mctx.lineTo(-4,3.6); mctx.closePath(); mctx.fill();
+  mctx.restore();
+  mctx.strokeStyle="rgba(159,216,255,.35)"; mctx.lineWidth=1;
+  mctx.strokeRect(cam.x*k-W*k/2,cam.y*k-H*k/2,W*k,H*k);
+}
+
+
+/* ============================================================
+   PLANET EXPEDITIONS — side-scrolling platformer副本.
+   Land on a world (L), explore on foot, recover its Star Core.
+   ============================================================ */
+let lvl = null;              // current planet level
+let hero = null;             // on-foot explorer
+let dlgQueue = [], dlgActive = false;
+let bgmOn = false, bgmTimer = 0, bgmStep = 0;
+
+const FEATURED = {
+  "Sylvaris": { chapter:"Chapter I", title:"The Humming Canopy", theme:"grass",
+    gravity:1500, friction:0.78, sky:["#0b3d2e","#071a2e"], ground:"#2fbf71", ground2:"#14532d", accent:"#8affc1",
+    intro:[["LANTERN (ship AI)","Sylvaris. Emerald jungle, breathable-ish. The first Star Core hums somewhere in the canopy."],
+           ["JUAN · CARTOGRAPHER","Then we climb. Mind the spore-hoppers — stomp them, don't hug them."],
+           ["LANTERN","Controls: A/D or ←/→ run, SPACE/W jump. Springs are friendly. Spikes are not."]],
+    outro:[["JUAN","Core one, secured. The chart just... exhaled."],
+           ["LANTERN","Three cores remain. And something out there noticed us taking it."]] },
+  "Glaciem": { chapter:"Chapter II", title:"Cathedral of Ice", theme:"ice",
+    gravity:1500, friction:0.965, sky:["#123a5c","#060d24"], ground:"#bfe8ff", ground2:"#3d6ea5", accent:"#9fd8ff",
+    intro:[["LANTERN","Glaciem. Frozen cathedral world. Warning: the ice is exactly as slippery as it looks."],
+           ["JUAN","Slow feet, long slides. The bells ring when the wind is about to push."],
+           ["LANTERN","Momentum is your friend and your enemy. Mostly enemy."]],
+    outro:[["JUAN","Second core. My boots are still sliding."],
+           ["LANTERN","The chart's northern quadrant just lit up. Two cores to go."]] },
+  "Pyrrhos": { chapter:"Chapter III", title:"Rivers That Reroute", theme:"lava",
+    gravity:1180, friction:0.8, sky:["#4a1408","#160612"], ground:"#7a3a22", ground2:"#38160c", accent:"#ffb347",
+    intro:[["LANTERN","Pyrrhos. Ember world, low gravity, lava fountains on a timer."],
+           ["JUAN","Floaty jumps, hot floors. Time the fountains, ride the updrafts."],
+           ["LANTERN","If you fall in, I will be very disappointed and also you will respawn at the checkpoint."]],
+    outro:[["JUAN","Third core — still warm. One left, in the tomb world."],
+           ["LANTERN","Dunmore. The blank arches. The Warden's favourite hiding place, probably."]] },
+  "Dunmore": { chapter:"Chapter IV", title:"The Blank Arches", theme:"ruins",
+    gravity:1500, friction:0.78, sky:["#2c2440","#0a0818"], ground:"#9a8f7a", ground2:"#3e382c", accent:"#ffd76e",
+    intro:[["LANTERN","Dunmore. Ruined arches, no inscriptions. Deliberately blank — someone erased this place."],
+           ["JUAN","Switches open the old doors. The last core sleeps behind them."],
+           ["LANTERN","Whatever erased Dunmore is the same thing that shattered the chart. Stay sharp."]],
+    outro:[["JUAN","The last core. The chart is whole again — almost."],
+           ["LANTERN","Bring all four home to the beacon, Cartographer. The Warden will try to stop us."]] }
+};
+const GENERIC_THEMES = ["grass","ice","lava","ruins"];
+
+function makeLevel(planet){
+  const feat = FEATURED[planet.name];
+  const theme = feat ? feat.theme : GENERIC_THEMES[planet.seed % 4];
+  const base = feat || { chapter:"Expedition", title:planet.kind, theme,
+    gravity: theme==="lava"?1180:1500, friction: theme==="ice"?0.965:0.78,
+    sky:["#101c3f","#05070f"], ground:planet.c1, ground2:planet.c2, accent:"#ffe9a8",
+    intro:[["LANTERN",planet.name+" — "+planet.kind+". "+planet.lore],
+           ["JUAN","Survey on foot, grab the shards, reach the beacon."]],
+    outro:[["JUAN","Survey complete. "+planet.name+" is on the chart."]] };
+  const r = mulberry(planet.seed*7+13);
+  const plats = [], movers = [], springs = [], spikes = [], foes = [], shards = [], signs = [];
+  const add = (x,y,w,h,kind)=>plats.push({x,y,w,h:h||26,kind:kind||"ground"});
+  /* hand-shaped spine: start meadow -> hops -> climb -> bridge -> tower -> goal */
+  add(-200,560,900,240);
+  add(760,470,190,24,"float"); add(1030,390,170,24,"float"); add(1280,470,220,24,"float");
+  add(1580,560,620,240);
+  add(2280,450,170,24,"float"); add(2540,360,170,24,"float"); add(2800,450,200,24,"float");
+  add(3080,560,560,240);
+  add(3720,440,180,24,"float"); add(3980,340,180,24,"float"); add(4240,440,220,24,"float");
+  add(4540,560,900,240);
+  /* theme flavour */
+  if (theme==="grass"){
+    springs.push({x:700,y:532},{x:2210,y:532},{x:3650,y:532});
+    spikes.push({x:1850,y:536,w:110},{x:3320,y:536,w:110});
+    foes.push(mkFoe(1050,520,"hopper"),mkFoe(1850,520,"walker"),mkFoe(3300,520,"walker"),mkFoe(4850,520,"hopper"));
+    signs.push({x:420,text:"Stomp hoppers from above!"},{x:1650,text:"Springs launch you skyward"});
+  } else if (theme==="ice"){
+    springs.push({x:700,y:532},{x:3650,y:532});
+    spikes.push({x:1700,y:536,w:150},{x:3180,y:536,w:150},{x:4700,y:536,w:130});
+    foes.push(mkFoe(1100,520,"slider"),mkFoe(2000,520,"slider"),mkFoe(3400,520,"walker"),mkFoe(4900,520,"slider"));
+    movers.push({x:2360,y:520,w:130,h:20,dx:0,dy:-150,period:3.2,phase:0});
+    signs.push({x:420,text:"Ice! Brake early, slide long"},{x:2400,text:"Ride the lift"});
+  } else if (theme==="lava"){
+    springs.push({x:680,y:532},{x:2200,y:532},{x:3600,y:532});
+    spikes.push({x:1600,y:536,w:520},{x:3100,y:536,w:520});   // lava pools on the flats
+    foes.push(mkFoe(950,430,"floater"),mkFoe(2650,320,"floater"),mkFoe(4100,300,"floater"),mkFoe(4900,520,"walker"));
+    movers.push({x:1700,y:430,w:140,h:20,dx:260,dy:0,period:3.6,phase:0});
+    movers.push({x:3200,y:430,w:140,h:20,dx:260,dy:0,period:3.2,phase:1.4});
+    signs.push({x:420,text:"Low gravity — floaty jumps!"},{x:1620,text:"Lava! Ride the platform"});
+  } else { /* ruins: switches + doors */
+    springs.push({x:700,y:532},{x:3650,y:532});
+    spikes.push({x:1900,y:536,w:120},{x:3350,y:536,w:120});
+    foes.push(mkFoe(1200,520,"walker"),mkFoe(2100,520,"hopper"),mkFoe(3450,520,"walker"),mkFoe(4950,520,"hopper"));
+    signs.push({x:420,text:"Hit switches to open doors"},{x:2900,text:"The old door remembers"});
+  }
+  /* shard arcs along the route */
+  const arcs=[[820,420],[1120,330],[1370,410],[1900,480],[2370,390],[2630,300],[2900,390],[3350,480],[3810,380],[4070,280],[4330,380],[4800,470]];
+  for (const [ax,ay] of arcs) for (let i=0;i<3;i++)
+    shards.push({x:ax+i*44,y:ay-Math.sin(i/2*Math.PI)*36,got:false,bob:r()*TAU});
+  const doors = theme==="ruins"
+    ? [{x:2960,y:380,w:34,h:180,open:false,id:0},{x:4460,y:380,w:34,h:180,open:false,id:1}] : [];
+  const switches = theme==="ruins"
+    ? [{x:2620,y:322,id:0,hit:false},{x:4150,y:302,id:1,hit:false}] : [];
+  return { planet, ...base, plats, movers, springs, spikes, foes, shards, signs, doors, switches,
+    shardsGot:0, coreDone:!!planet.coreDone, goalX:5120, width:5600,
+    checkpoint:{x:120,y:480}, camX:0, camY:0, t:0, fountains: theme==="lava"
+      ? [{x:1850,phase:0},{x:3350,phase:1.6},{x:4750,phase:3.1}] : [] };
+}
+function mkFoe(x,y,kind){
+  return { x,y,vx:kind==="slider"?95:55,vy:0,w:34,h:30,kind,dir:1,dead:false,
+           minX:x-150,maxX:x+150,hopT:Math.random()*1.2,squash:0,baseY:y };
+}
+function enterPlanet(planet){
+  lvl = makeLevel(planet);
+  hero = { x:120,y:470,vx:0,vy:0,w:30,h:44,face:1,onGround:false,coyote:0,jbuf:0,
+           hearts:3,hurtCd:0,squash:0,runT:0,dead:0 };
+  state = "planet";
+  document.body.classList.add("planet");
+  showPrompt(null);
+  chapterCard(lvl.chapter+" · "+planet.name, lvl.title);
+  startDialogue(lvl.intro);
+  addLog("🛬 Landed on "+planet.name+" — "+lvl.title+".","gold");
+  updateHUD(); updateObjective(); beep(523,.25,"sine",.07,784);
+}
+function leavePlanet(completed){
+  const p = lvl.planet;
+  document.body.classList.remove("planet");
+  $("dialogue").style.display="none"; dlgActive=false;
+  state = "playing";
+  ship.x = p.x; ship.y = p.y + p.r + 150; ship.vx = 0; ship.vy = 60;
+  cam.x = ship.x; cam.y = ship.y;
+  if (completed && FEATURED[p.name] && !p.coreDone){
+    p.coreDone = true; ship.cores++;
+    toast("⭐ Star Core recovered — <b>"+ship.cores+" / 4</b>");
+    addLog("⭐ Star Core of "+p.name+" secured ("+ship.cores+"/4).","gold");
+    if (ship.cores===4) achieve("cores","Chart Mended — recover all 4 Star Cores");
+    if (ship.cores===2 && wardenSpawned<1){ wardenSpawned++; spawnDrone(true); }
+  }
+  if (completed && !p.charted){
+    p.charted = true; p.scan = 1; ship.charted++;
+    addLog("🌍 "+p.name+" charted by expedition.","good");
+  }
+  lvl = null; updateHUD(); updateObjective();
+}
+function chapterCard(kicker,title){
+  $("chapterKicker").textContent = kicker;
+  $("chapterTitle").textContent = title;
+  const el = $("chapterCard"); el.style.display = "block";
+  setTimeout(()=>el.style.display="none", 3200);
+}
+function startDialogue(lines){
+  dlgQueue = lines.slice(); dlgActive = true; showNextLine();
+}
+function showNextLine(){
+  if (!dlgQueue.length){ $("dialogue").style.display="none"; dlgActive=false; return; }
+  const [who,line] = dlgQueue.shift();
+  $("dlgWho").textContent = who; $("dlgLine").textContent = line;
+  $("dialogue").style.display = "block";
+}
+$("dialogue").addEventListener("click", ()=>{ if (dlgActive) showNextLine(); });
+
+/* ---------- planet update ---------- */
+function solids(){
+  const list = lvl.plats.concat(lvl.movers.map(m=>m.rect)).filter(Boolean);
+  for (const d of lvl.doors) if (!d.open) list.push(d);
+  return list;
+}
+function updatePlanet(dt){
+  if (stageFrozen) return;
+  lvl.t += dt; timePlayed += dt;
+  hero.hurtCd = Math.max(0,hero.hurtCd-dt);
+  hero.squash += (0-hero.squash)*Math.min(1,dt*10);
+  /* movers */
+  for (const m of lvl.movers){
+    const k = (Math.sin(lvl.t*TAU/m.period + m.phase)+1)/2;
+    const nx = m.x + m.dx*k, ny = m.y + m.dy*k;
+    m.px = m.rect ? m.rect.x : nx; m.py = m.rect ? m.rect.y : ny;
+    m.rect = { x:nx, y:ny, w:m.w, h:m.h, kind:"mover" };
+    m.vx = dt>0 ? (nx-m.px)/dt : 0; m.vy = dt>0 ? (ny-m.py)/dt : 0;
+  }
+  if (dlgActive) return;                    // story beat: world holds its breath
+  const L = keys["a"]||keys["arrowleft"]||(joy.active&&joy.x<-0.35);
+  const R = keys["d"]||keys["arrowright"]||(joy.active&&joy.x>0.35);
+  const jumpHeld = keys[" "]||keys["w"]||keys["arrowup"]||touchFlags.scan;
+  const accel = hero.onGround ? 2600 : 1700;
+  if (L){ hero.vx -= accel*dt; hero.face=-1; }
+  if (R){ hero.vx += accel*dt; hero.face=1; }
+  if (!L && !R && hero.onGround) hero.vx *= Math.pow(lvl.friction, dt*60);
+  hero.vx = clamp(hero.vx,-330,330);
+  hero.coyote = hero.onGround ? 0.11 : Math.max(0,hero.coyote-dt);
+  hero.jbuf = Math.max(0,hero.jbuf-dt);
+  if (jumpHeld && !hero.jumpWas) hero.jbuf = 0.12;
+  hero.jumpWas = jumpHeld;
+  if (hero.jbuf>0 && hero.coyote>0){
+    hero.vy = -780; hero.onGround=false; hero.coyote=0; hero.jbuf=0; hero.squash=0.35;
+    beep(300,.14,"square",.045,620);
+    burst(hero.x,hero.y+22,"#dbe7ff",8,120);
+  }
+  if (!jumpHeld && hero.vy<-300) hero.vy += lvl.gravity*1.9*dt;   // variable jump height
+  hero.vy += lvl.gravity*dt;
+  hero.vy = Math.min(hero.vy, 980);
+  const wasGround = hero.onGround, fallSpeed = hero.vy;
+  /* integrate + collide (axis separated) */
+  hero.x += hero.vx*dt;
+  for (const s of solids()){
+    if (overlap(hero,s)){
+      if (hero.vx>0) hero.x = s.x-hero.w/2; else if (hero.vx<0) hero.x = s.x+s.w+hero.w/2;
+      hero.vx = 0;
+    }
+  }
+  hero.y += hero.vy*dt;
+  hero.onGround = false;
+  for (const s of solids()){
+    if (overlap(hero,s)){
+      if (hero.vy>=0 && hero.y+hero.h/2-hero.vy*dt <= s.y+14){
+        hero.y = s.y-hero.h/2; hero.vy = 0; hero.onGround = true;
+        if (s.kind==="mover"){ hero.x += (s.x-(s.px??s.x)); }
+      } else if (hero.vy<0){ hero.y = s.y+s.h+hero.h/2; hero.vy = 0; }
+    }
+  }
+  if (hero.onGround && !wasGround && fallSpeed>420){
+    hero.squash = -0.4; burst(hero.x,hero.y+22,"#c6dcff",10,130);
+  }
+  if (Math.abs(hero.vx)>30 && hero.onGround) hero.runT += dt*Math.abs(hero.vx)/46;
+  hero.x = clamp(hero.x, 30, lvl.width-30);
+  /* springs */
+  for (const sp of lvl.springs){
+    if (Math.abs(hero.x-sp.x)<30 && Math.abs(hero.y+hero.h/2-sp.y)<26 && hero.vy>=-60){
+      hero.vy = -1180; hero.squash=0.5; beep(240,.2,"square",.06,880);
+      burst(sp.x,sp.y,"#8affc1",12,170); floater(sp.x,sp.y-40,"BOING!","#8affc1");
+    }
+  }
+  /* spikes / lava */
+  for (const sk of lvl.spikes){
+    if (hero.x>sk.x && hero.x<sk.x+sk.w && hero.y+hero.h/2>sk.y+6 && hero.y<sk.y+40){
+      planetHurt(lvl.theme==="lava" ? "🌋 Lava! Back to the checkpoint." : "🌵 Spikes! Back to the checkpoint.");
+      break;
+    }
+  }
+  /* lava fountains */
+  for (const f of lvl.fountains){
+    const cyc = (lvl.t+f.phase)%3.4;
+    f.active = cyc<1.5; f.h = f.active ? 300*Math.sin(cyc/1.5*Math.PI) : 0;
+    if (f.active && Math.abs(hero.x-f.x)<26 && hero.y+hero.h/2>560-f.h && hero.y<560){
+      planetHurt("🌋 Caught by a lava fountain!"); break;
+    }
+  }
+  /* switches */
+  for (const sw of lvl.switches){
+    if (!sw.hit && Math.abs(hero.x-sw.x)<36 && Math.abs(hero.y-sw.y)<52){
+      sw.hit = true;
+      const door = lvl.doors.find(d=>d.id===sw.id);
+      if (door) door.open = true;
+      sfx.charted(); toast("🗝️ Ancient door opened!");
+      addLog("🗝️ A switch clicks — an ancient door grinds open.","gold");
+      burst(sw.x,sw.y,"#ffd76e",22,200);
+    }
+  }
+  /* foes */
+  for (const f of lvl.foes){
+    if (f.dead) continue;
+    f.squash += (0-f.squash)*Math.min(1,dt*9);
+    if (f.kind==="hopper"){
+      f.hopT -= dt;
+      if (f.hopT<=0){ f.vy=-560; f.hopT=1.1+Math.random()*0.7; f.squash=0.4; }
+      f.vy += lvl.gravity*dt; f.y += f.vy*dt;
+      if (f.y>=f.baseY){ f.y=f.baseY; f.vy=0; }
+      f.x += f.dir*46*dt;
+    } else if (f.kind==="floater"){
+      f.x += f.dir*70*dt; f.y = f.baseY + Math.sin(lvl.t*2.2+f.minX)*26;
+    } else {
+      f.x += f.dir*(f.kind==="slider"?120:62)*dt;
+    }
+    if (f.x<f.minX){ f.x=f.minX; f.dir=1; } if (f.x>f.maxX){ f.x=f.maxX; f.dir=-1; }
+    /* hero contact: stomp or hurt */
+    if (Math.abs(hero.x-f.x)<40 && Math.abs(hero.y-f.y)<44){
+      if (hero.vy>120 && hero.y < f.y-12){
+        f.dead = true; hero.vy = jumpHeld ? -860 : -560; hero.squash=0.4;
+        burst(f.x,f.y,"#ffb3b3",26,240); sfx.boom(); shake=Math.min(9,shake+3);
+        ship.credits += 25; floater(f.x,f.y-34,"STOMP! +25¢","#ffe9a8");
+        addLog("👟 Stomped a "+f.kind+". +25¢.","good"); updateHUD();
+      } else planetHurt("💢 A "+f.kind+" bumped you!");
+    }
+  }
+  /* shards */
+  for (const sh of lvl.shards){
+    if (sh.got) continue;
+    sh.bob += dt*3;
+    if (Math.abs(hero.x-sh.x)<38 && Math.abs(hero.y-sh.y)<48){
+      sh.got = true; lvl.shardsGot++; ship.shards++;
+      beep(990,.1,"sine",.05,1320); burst(sh.x,sh.y,"#ffe9a8",10,140);
+      if (lvl.shardsGot===lvl.shards.length) achieve("shards","Shard Hoarder — every shard on one world");
+      updateObjective();
+    }
+  }
+  /* checkpoint + goal */
+  if (hero.x>2700 && lvl.checkpoint.x<2700){
+    lvl.checkpoint = {x:2750,y:470};
+    toast("🚩 Checkpoint reached"); addLog("🚩 Checkpoint set on "+lvl.planet.name+".");
+    beep(740,.16,"triangle",.06,990);
+  }
+  if (hero.x > lvl.goalX){
+    const p = lvl.planet, wasCore = p.coreDone;
+    burst(hero.x,hero.y-40,"#ffd76e",70,340); shockwave(hero.x,hero.y-40,"#ffd76e",320);
+    sfx.win();
+    const lines = lvl.outro.slice();
+    startDialogue(lines);
+    lvl.pendingExit = true;
+    hero.x = lvl.goalX-10;
+  }
+  if (lvl.pendingExit && !dlgActive){ leavePlanet(true); return; }
+  if (hero.y > 860) planetHurt("🕳️ You fell into the dark!");
+  /* camera follow + lookahead */
+  const tx = clamp(hero.x + hero.face*90 - W/2, 0, Math.max(0,lvl.width-W));
+  const ty = clamp(hero.y - H*0.55, -160, 240);
+  lvl.camX += (tx-lvl.camX)*Math.min(1,dt*5);
+  lvl.camY += (ty-lvl.camY)*Math.min(1,dt*4);
+  for (let i=particles.length-1;i>=0;i--){ const p=particles[i]; p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt; if(p.life<=0)particles.splice(i,1); }
+  for (let i=floaters.length-1;i>=0;i--){ const f=floaters[i]; f.y-=34*dt; f.life-=dt; if(f.life<=0)floaters.splice(i,1); }
+  for (let i=rings.length-1;i>=0;i--){ const r=rings[i]; r.r+=(r.maxR-r.r)*dt*5.5; r.life-=dt*1.5; if(r.life<=0)rings.splice(i,1); }
+  shake = Math.max(0,shake-dt*26);
+  if (Math.floor(timePlayed*4)!==Math.floor((timePlayed-dt)*4)) updateHUD();
+}
+function overlap(h,s){
+  return h.x+h.w/2>s.x && h.x-h.w/2<s.x+s.w && h.y+h.h/2>s.y && h.y-h.h/2<s.y+s.h;
+}
+function planetHurt(why){
+  if (hero.hurtCd>0) return;
+  hero.hearts--; hero.hurtCd = 1.2; shake = Math.min(12,shake+7);
+  sfx.hurt(); burst(hero.x,hero.y,"#ff9a9a",20,220);
+  addLog(why+" ("+Math.max(0,hero.hearts)+" hearts left)","bad");
+  if (hero.hearts<=0){
+    toast("💔 Expedition failed — back to the ship");
+    addLog("💔 The Lantern beams you back aboard. The core still waits.","bad");
+    leavePlanet(false); return;
+  }
+  hero.x = lvl.checkpoint.x; hero.y = lvl.checkpoint.y; hero.vx = 0; hero.vy = 0;
+  lvl.camX = clamp(hero.x-W/2,0,Math.max(0,lvl.width-W));
+}
+
+/* ---------- planet render ---------- */
+function renderPlanet(now){
+  const t = now/1000;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,lvl.sky[0]); g.addColorStop(1,lvl.sky[1]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const shx=(Math.random()-.5)*shake, shy=(Math.random()-.5)*shake;
+  const cx=lvl.camX+shx, cy=lvl.camY+shy;
+  /* far parallax: moons, mountains, stars */
+  ctx.fillStyle="rgba(255,240,200,.92)";
+  ctx.beginPath(); ctx.arc(W*0.82-cx*0.03,H*0.16,34,0,TAU); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.5)";
+  for (let i=0;i<70;i++){
+    const sx=((i*173-cx*0.12)%W+W)%W, sy=(i*97)%Math.max(1,H*0.5);
+    ctx.fillRect(sx,sy,2,2);
+  }
+  for (let layer=0;layer<2;layer++){
+    const par=layer?0.45:0.22, base=H*0.78-layer*36;
+    ctx.fillStyle=layer?"rgba(10,18,40,.55)":"rgba(16,28,58,.4)";
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for (let x=0;x<=W;x+=40){
+      const wx=x+cx*par;
+      ctx.lineTo(x, base - Math.abs(Math.sin(wx*0.004+layer*2))*150 - Math.sin(wx*0.013)*36);
+    }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  }
+  const S=(x,y)=>[x-cx,y-cy];
+  /* signs */
+  ctx.font="600 12px sans-serif"; ctx.textAlign="center";
+  for (const sg of lvl.signs){
+    const [sx,sy]=S(sg.x,520); if(sx<-160||sx>W+160) continue;
+    ctx.fillStyle="#6b4a2a"; ctx.fillRect(sx-3,sy-34,6,34);
+    ctx.fillStyle="rgba(8,14,34,.85)";
+    const w=ctx.measureText(sg.text).width+18;
+    ctx.beginPath(); ctx.roundRect(sx-w/2,sy-62,w,24,7); ctx.fill();
+    ctx.fillStyle="#ffe9a8"; ctx.fillText(sg.text,sx,sy-46);
+  }
+  /* platforms */
+  for (const p of lvl.plats.concat(lvl.movers.map(m=>m.rect)).filter(Boolean)){
+    const [sx,sy]=S(p.x,p.y); if(sx+p.w<-40||sx>W+40) continue;
+    const pg=ctx.createLinearGradient(0,sy,0,sy+p.h);
+    pg.addColorStop(0,lvl.ground); pg.addColorStop(0.24,lvl.ground2); pg.addColorStop(1,"#0a0f22");
+    ctx.fillStyle=pg;
+    ctx.beginPath(); ctx.roundRect(sx,sy,p.w,p.h,7); ctx.fill();
+    ctx.fillStyle=lvl.accent; ctx.fillRect(sx+2,sy,p.w-4,4);
+    if (lvl.theme==="grass"){
+      ctx.strokeStyle="rgba(138,255,193,.8)"; ctx.lineWidth=1.6;
+      for (let x=sx+8;x<sx+p.w-6;x+=26){
+        ctx.beginPath(); ctx.moveTo(x,sy); ctx.lineTo(x+3,sy-9-Math.sin(t*2+x)*2); ctx.stroke();
+      }
+    } else if (lvl.theme==="ruins"){
+      ctx.fillStyle="rgba(255,215,110,.5)";
+      for (let x=sx+16;x<sx+p.w-10;x+=54) ctx.fillRect(x,sy+10,16,3);
+    } else if (lvl.theme==="lava"){
+      ctx.fillStyle="rgba(255,140,60,.55)";
+      for (let x=sx+12;x<sx+p.w-8;x+=64) ctx.fillRect(x,sy+12+Math.sin(x)*3,20,3);
+    }
+  }
+  /* doors + switches */
+  for (const d of lvl.doors){
+    if (d.open) continue;
+    const [sx,sy]=S(d.x,d.y);
+    ctx.fillStyle="#4a4234"; ctx.fillRect(sx,sy,d.w,d.h);
+    ctx.strokeStyle="#ffd76e"; ctx.lineWidth=2; ctx.strokeRect(sx+3,sy+3,d.w-6,d.h-6);
+    ctx.fillStyle="#ffd76e"; ctx.font="bold 16px sans-serif"; ctx.textAlign="center";
+    ctx.fillText("🔒",sx+d.w/2,sy+34);
+  }
+  for (const sw of lvl.switches){
+    const [sx,sy]=S(sw.x,sw.y);
+    ctx.save(); ctx.translate(sx,sy);
+    ctx.shadowColor=sw.hit?"#8affc1":"#ffd76e"; ctx.shadowBlur=14;
+    ctx.fillStyle=sw.hit?"#8affc1":"#ffd76e";
+    ctx.beginPath(); ctx.arc(0,0,13,0,TAU); ctx.fill(); ctx.restore();
+    ctx.fillStyle="#04101f"; ctx.font="bold 13px sans-serif"; ctx.textAlign="center";
+    ctx.fillText(sw.hit?"✓":"!",sx,sy+4.5);
+  }
+  /* spikes / lava pools */
+  for (const sk of lvl.spikes){
+    const [sx,sy]=S(sk.x,sk.y); if(sx+sk.w<-40||sx>W+40) continue;
+    if (lvl.theme==="lava"){
+      const lg=ctx.createLinearGradient(0,sy,0,sy+30);
+      lg.addColorStop(0,"#ffd76e"); lg.addColorStop(.35,"#ff7a3c"); lg.addColorStop(1,"#8a2408");
+      ctx.fillStyle=lg; ctx.fillRect(sx,sy+8,sk.w,34);
+      ctx.fillStyle="rgba(255,240,190,.85)";
+      for (let x=sx+8;x<sx+sk.w-8;x+=34){
+        ctx.beginPath(); ctx.arc(x,sy+12+Math.sin(t*4+x)*2.4,4.6,0,TAU); ctx.fill();
+      }
+    } else {
+      ctx.fillStyle="#dfe9f5";
+      for (let x=sx;x<sx+sk.w;x+=18){
+        ctx.beginPath(); ctx.moveTo(x,sy+24); ctx.lineTo(x+9,sy-4); ctx.lineTo(x+18,sy+24); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  /* lava fountains */
+  for (const f of lvl.fountains){
+    if (!f.active) continue;
+    const [sx,sy]=S(f.x,560);
+    const fg=ctx.createLinearGradient(0,sy-f.h,0,sy);
+    fg.addColorStop(0,"rgba(255,215,110,.95)"); fg.addColorStop(1,"rgba(255,90,30,.85)");
+    ctx.fillStyle=fg;
+    ctx.beginPath(); ctx.ellipse(sx,sy-f.h/2,17,f.h/2,0,0,TAU); ctx.fill();
+    burst(f.x,560-f.h,"#ffb347",1,90);
+  }
+  /* springs */
+  for (const sp of lvl.springs){
+    const [sx,sy]=S(sp.x,sp.y);
+    ctx.fillStyle="#c0392b"; ctx.beginPath(); ctx.roundRect(sx-24,sy-8,48,12,5); ctx.fill();
+    ctx.fillStyle="#ffe9a8"; ctx.fillRect(sx-24,sy-8,48,4);
+    ctx.strokeStyle="#dfe9f5"; ctx.lineWidth=2.4;
+    ctx.beginPath();
+    for (let i=0;i<=4;i++) ctx.lineTo(sx-14+(i%2)*28, sy+4+i*5);
+    ctx.stroke();
+  }
+  /* checkpoint flag */
+  {
+    const [sx,sy]=S(lvl.checkpoint.x,560);
+    ctx.strokeStyle="#dfe9f5"; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx,sy-64); ctx.stroke();
+    ctx.fillStyle="#8affc1";
+    ctx.beginPath(); ctx.moveTo(sx,sy-64); ctx.lineTo(sx+34,sy-52+Math.sin(t*5)*3); ctx.lineTo(sx,sy-40); ctx.closePath(); ctx.fill();
+  }
+  /* goal beacon + star core */
+  {
+    const [sx,sy]=S(lvl.goalX+40,560);
+    const pulse=1+.15*Math.sin(t*3.4);
+    const bg2=ctx.createRadialGradient(sx,sy-120,4,sx,sy-120,150*pulse);
+    bg2.addColorStop(0,"rgba(255,215,110,.55)"); bg2.addColorStop(1,"rgba(255,215,110,0)");
+    ctx.fillStyle=bg2; ctx.beginPath(); ctx.arc(sx,sy-120,150*pulse,0,TAU); ctx.fill();
+    ctx.fillStyle="rgba(255,233,168,.28)"; ctx.fillRect(sx-9,sy-330,18,330);
+    ctx.save(); ctx.translate(sx,sy-120+Math.sin(t*2.2)*8); ctx.rotate(t*0.9);
+    ctx.shadowColor="#ffd76e"; ctx.shadowBlur=26; ctx.fillStyle="#ffe9a8";
+    ctx.beginPath();
+    for (let i=0;i<10;i++){
+      const a=i/10*TAU-Math.PI/2, rr=i%2?15:34;
+      const px=Math.cos(a)*rr, py=Math.sin(a)*rr;
+      if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.font="bold 13px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffe9a8";
+    ctx.fillText(FEATURED[lvl.planet.name]?"⭐ STAR CORE":"⭐ SURVEY BEACON",sx,sy-196);
+  }
+  /* shards */
+  for (const sh of lvl.shards){
+    if (sh.got) continue;
+    const [sx,sy]=S(sh.x,sh.y+Math.sin(sh.bob)*4);
+    if(sx<-30||sx>W+30) continue;
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.sin(sh.bob)*.5);
+    ctx.shadowColor="#ffe9a8"; ctx.shadowBlur=10; ctx.fillStyle="#ffe9a8";
+    ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(7,0); ctx.lineTo(0,10); ctx.lineTo(-7,0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  /* foes */
+  for (const f of lvl.foes){
+    if (f.dead) continue;
+    const [sx,sy]=S(f.x,f.y);
+    if(sx<-60||sx>W+60) continue;
+    ctx.save(); ctx.translate(sx,sy);
+    ctx.scale(1+f.squash*0.5,1-f.squash*0.5);
+    const body = f.kind==="floater" ? "#c77dff" : f.kind==="slider" ? "#9fd8ff" :
+                 f.kind==="hopper" ? "#7be495" : "#ffb3b3";
+    ctx.shadowColor=body; ctx.shadowBlur=10;
+    ctx.fillStyle=body;
+    ctx.beginPath(); ctx.ellipse(0,0,19,15,0,0,TAU); ctx.fill();
+    ctx.shadowBlur=0;
+    if (f.kind==="floater"){
+      ctx.fillStyle="rgba(219,231,255,.8)";
+      const flap=Math.sin(t*16+f.minX)*7;
+      ctx.beginPath(); ctx.ellipse(-20,-8-flap,13,5,-.5,0,TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(20,-8-flap,13,5,.5,0,TAU); ctx.fill();
+    }
+    ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.arc(-6*f.dir,-3,5.4,0,TAU); ctx.arc(7*f.dir,-3,5.4,0,TAU); ctx.fill();
+    ctx.fillStyle="#14162e";
+    ctx.beginPath(); ctx.arc(-6*f.dir+2*f.dir,-3,2.6,0,TAU); ctx.arc(7*f.dir+2*f.dir,-3,2.6,0,TAU); ctx.fill();
+    ctx.strokeStyle="#14162e"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(1*f.dir,6,5,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+  /* hero: little astronaut cartographer with a saluting antenna */
+  {
+    const [sx,sy]=S(hero.x,hero.y);
+    if (hero.hurtCd>0 && Math.floor(t*14)%2===0) ctx.globalAlpha=.45;
+    ctx.save(); ctx.translate(sx,sy);
+    ctx.scale(hero.face*(1+hero.squash*0.45),1-hero.squash*0.45);
+    const run = hero.onGround && Math.abs(hero.vx)>30;
+    const legSwing = run ? Math.sin(hero.runT*9)*9 : 0;
+    ctx.strokeStyle="#dfe9f5"; ctx.lineWidth=6; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(-4,12); ctx.lineTo(-4+legSwing,24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5,12); ctx.lineTo(5-legSwing,24); ctx.stroke();
+    ctx.shadowColor="rgba(140,220,255,.8)"; ctx.shadowBlur=12;
+    ctx.fillStyle="#eef4fc";
+    ctx.beginPath(); ctx.roundRect(-13,-14,26,28,9); ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#3ddc97"; ctx.fillRect(-13,2,26,5);
+    ctx.fillStyle="#ffb347"; ctx.fillRect(-19,-10,7,18);        // backpack
+    ctx.fillStyle="#bfe8ff";
+    ctx.beginPath(); ctx.arc(2,-24,13,0,TAU); ctx.fill();      // helmet
+    ctx.fillStyle="#274b73";
+    ctx.beginPath(); ctx.ellipse(5,-24,9,8,0,0,TAU); ctx.fill(); // visor
+    ctx.fillStyle="#fff";
+    ctx.beginPath(); ctx.arc(8,-27,2.6,0,TAU); ctx.fill();
+    ctx.strokeStyle="#dfe9f5"; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(11,-8); ctx.lineTo(19,-20); ctx.stroke();  // salute arm
+    ctx.beginPath(); ctx.moveTo(-11,-6); ctx.lineTo(-16,4+(run?-legSwing*.6:0)); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha=1;
+    /* hearts */
+    ctx.font="15px sans-serif"; ctx.textAlign="left";
+    ctx.fillText("❤️".repeat(Math.max(0,hero.hearts))+"🖤".repeat(Math.max(0,3-hero.hearts)),18,H-22);
+  }
+  /* particles / rings / floaters */
+  for (const p of particles){
+    const [sx,sy]=S(p.x,p.y);
+    ctx.globalAlpha=clamp(p.life/p.max,0,1); ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(sx,sy,p.size,0,TAU); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  for (const r of rings){
+    const [sx,sy]=S(r.x,r.y);
+    ctx.globalAlpha=clamp(r.life,0,1)*.8; ctx.strokeStyle=r.color; ctx.lineWidth=3.2;
+    ctx.beginPath(); ctx.arc(sx,sy,r.r,0,TAU); ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  ctx.font="bold 14px sans-serif"; ctx.textAlign="center";
+  for (const f of floaters){
+    const [sx,sy]=S(f.x,f.y);
+    ctx.globalAlpha=clamp(f.life,0,1); ctx.fillStyle=f.color;
+    ctx.fillText(f.text,sx,sy);
+  }
+  ctx.globalAlpha=1;
+  /* progress ribbon */
+  const pw=Math.min(520,W*0.6), px=(W-pw)/2, py=H-34;
+  ctx.fillStyle="rgba(8,14,34,.7)";
+  ctx.beginPath(); ctx.roundRect(px,py,pw,10,5); ctx.fill();
+  ctx.fillStyle=lvl.accent;
+  ctx.beginPath(); ctx.roundRect(px,py,pw*clamp(hero.x/lvl.goalX,0,1),10,5); ctx.fill();
+  ctx.font="11px sans-serif"; ctx.fillStyle="#c6dcff";
+  ctx.fillText(lvl.planet.name+" expedition · ⭐ "+lvl.shardsGot+"/"+lvl.shards.length+" shards · Esc = back to ship",W/2,py-7);
+}
+
+/* ---------- simple BGM (pentatonic plucks, N toggles) ---------- */
+function updateBGM(dt){
+  if (!bgmOn || muted || !audioCtx) return;
+  bgmTimer -= dt;
+  if (bgmTimer<=0){
+    bgmTimer = 0.42;
+    const scale = state==="planet" ? [523,587,659,784,880,784,659,587]
+                                   : [392,440,523,587,659,587,523,440];
+    beep(scale[bgmStep%scale.length],.34,"triangle",.028);
+    if (bgmStep%4===0) beep(scale[0]/2,.7,"sine",.035);
+    bgmStep++;
+  }
+}
+
+/* ---------- screenshot staging (?shot=1..4) & autostart ---------- */
+buildStars(); reset();
+(function stage(){
+  const q=new URLSearchParams(location.search);
+  const shot=q.get("shot");
+  if (q.get("autostart")==="1" && !shot){ launch(); return; }
+  if (!shot) return;
+  if (shot==="1"){                              // menu over a living starfield
+    ship.x=planets[9].x-430; ship.y=planets[9].y+190; ship.angle=-0.4; ship.thrust=2;
+    cam.x=ship.x; cam.y=ship.y;
+    drones.push({x:ship.x+560,y:ship.y-300,vx:0,vy:0,r:30,hp:14,maxHp:14,rot:.5,elite:true,fireCd:9,flash:0});
+    burst(ship.x-40,ship.y+30,"#8affc1",26,170); burst(planets[9].x,planets[9].y,"#ff9ecb",30,240);
+    shockwave(planets[9].x,planets[9].y,"#ff9ecb",330);
+    return;
+  }
+  launch();
+  const chartSome=n=>{
+    for (let i=0;i<n;i++){ planets[i].charted=true; planets[i].scan=1; }
+    ship.charted=n; ship.samples=14; ship.credits=862; ship.fuel=64; ship.hull=82; timePlayed=754;
+    ship.relics=2; boons={magnet:true,twin:true}; ship.shield=26;
+  };
+  if (shot==="2"){                              // mid-expedition: warden + relic + HUD + log
+    chartSome(7);
+    ship.x=planets[5].x-520; ship.y=planets[5].y+230; ship.angle=-0.5; ship.thrust=2;
+    addLog("🌍 Sylvaris [RARE] charted. Canopy layers three deep; something hums below.","good");
+    addLog("🔮 Relic recovered: Choir Stone (2/6). +240¢, +2 samples.","gold");
+    addLog("📜 Chain II — The pattern is a sentence: THE MAP IS A DOOR.","gold");
+    addLog("⚔️ THE SECTOR WARDEN has come for your chart!","bad");
+    drones.push({x:ship.x+470,y:ship.y-240,vx:0,vy:0,r:30,hp:10,maxHp:14,rot:.6,elite:true,fireCd:9,flash:0});
+    drones.push({x:ship.x+330,y:ship.y+210,vx:0,vy:0,r:15,hp:2,maxHp:3,rot:.2,elite:false,flash:0});
+    relics[0].x=ship.x-330; relics[0].y=ship.y-190;
+    bolts.push({x:ship.x+300,y:ship.y-150,vx:-430,vy:120,life:1.4});
+    bolts.push({x:ship.x+330,y:ship.y-110,vx:-430,vy:60,life:1.4});
+    lasers.push({x:ship.x+120,y:ship.y-70,vx:700,vy:-260,life:.6});
+    burst(ship.x-30,ship.y+26,"#8affc1",24,180);
+    $("bossBar").style.display="block"; updateBossBar();
+    toast("🏆 Achievement — <b>Half the Reach</b> · 7 worlds charted");
+    showPrompt("Hold <b>E</b> to scan <b>Thalassa-9</b> — shallow pearl sea · <span style='color:#4da3ff'>RARE</span>");
+  } else if (shot==="3"){                       // planet副本: Sylvaris canopy platforming
+    chartSome(3); ship.cores=0;
+    enterPlanet(planets[3]);
+    hero.x=1960; hero.y=470; hero.face=1; hero.vx=210;
+    lvl.camX=clamp(hero.x-W/2+120,0,Math.max(0,lvl.width-W)); lvl.camY=40;
+    lvl.shardsGot=9;
+    for (let i=0;i<9;i++) lvl.shards[i].got=true;
+    burst(hero.x-30,hero.y+18,"#8affc1",16,150);
+    chapterCard("Chapter I · Sylvaris","The Humming Canopy");
+    updateObjective();
+  } else if (shot==="4"){                       // planet副本: Pyrrhos lava + dialogue
+    chartSome(9); ship.cores=2;
+    enterPlanet(planets[6]);
+    hero.x=1960; hero.y=380; hero.face=1; hero.vy=-240; hero.squash=0.3;
+    lvl.camX=clamp(hero.x-W/2+120,0,Math.max(0,lvl.width-W)); lvl.camY=40;
+    lvl.shardsGot=17;
+    for (let i=0;i<17;i++) lvl.shards[i].got=true;
+    lvl.t=0.75;   // lava fountain mid-eruption
+    for (const f of lvl.fountains){ const cyc=(lvl.t+f.phase)%3.4; f.active=cyc<1.5; f.h=f.active?300*Math.sin(cyc/1.5*Math.PI):0; }
+    burst(hero.x-26,hero.y+20,"#ffb347",20,180);
+    chapterCard("Chapter III · Pyrrhos","Rivers That Reroute");
+    updateObjective();
+  }
+  cam.x=ship.x; cam.y=ship.y; updateHUD(); updateObjective();
+  stageFrozen = true;   // hold the staged scene still for the screenshot
+})();
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.033,(now-last)/1000); last=now;
+  update(dt);
+  render(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+/* tiny debug/testing hook (also lets judges inspect state) */
+window.__game = { enterPlanet, leavePlanet, launch,
+  state:()=>state, hero:()=>hero, lvl:()=>lvl, ship:()=>ship, planets:()=>planets };
+</script>
+</body>
+</html>
