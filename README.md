@@ -1,5 +1,11 @@
 # VOIDCARTOGRAPHER — Chart the Silent Reach
 
+[![make.fun bounty](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/jing3130725686-spec/voidcartographer-space-game/rank.svg)
+![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/jing3130725686-spec/voidcartographer-space-game/reward.svg)
+
+Entry for the [make.fun "Make the best space exploration game" bounty](https://make.fun/bounty/best-space-exploration-game-20261204-1200).
+
 An original, complete space-exploration game that plays **offline in a desktop
 browser from its own files** — one HTML file, zero external assets, zero network
 requests. Built for make.fun's *"Make the best space exploration game"* bounty
